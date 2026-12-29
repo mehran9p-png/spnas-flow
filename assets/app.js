@@ -239,7 +239,7 @@ function edgeLight(tile) {
 function productCard(p) {
     const target=p.offer || startingPlan(p);
     const href = p.offer ? '#/'+productPath(p)+'?variant='+enc(target.id) : (previewMode ? '#/' : '/')+productPath(p);
-    return edgeLight(D('a',{class:'itemcard product-tile',href,'data-testid':'product-card'},
+    return edgeLight(D('a',{class:'itemcard product-tile',href,'data-testid':'product-card','data-shape':brandOf(p)?p.slug:(db.categories.find(c=>String(c.id)===String(p.categoryId))?.slug||'spnas')},
         E('div','cardimage',artwork(p),E('span','plan-count',fmt(visibleVariants(p).length)+' بسته'),discounted(target) && E('span','discount',fmt(Math.round(100*(1-target.price/target.listPrice)))+'٪ تخفیف')),
         E('div','cardinfo',D('h3',{},p.name),E('span','purpose',p.offer?.name || brandOf(p)?.[1] || catName(p))),
         E('div','cardfoot',target ? D('span',{},D('small',{},db.settings.demoCatalog ? (p.offer?'قیمت نمونه':'نمونه از') : (p.offer?'قیمت':'شروع از')),priceTag(target)):tag('ناموجود'),I('arrow'))));
@@ -359,7 +359,7 @@ function lightPage(r,pg){
   return category?'catalog?category='+enc(category.id):'catalog'
  }
  const destination=k=>({
-  roblox:['دیدن گیفت‌کارت‌ها',categoryRoute('gift')],gift:['دیدن گیفت‌کارت‌ها',categoryRoute('gift')],youtube:['اشتراک‌های دیجیتال',categoryRoute('premium')],music:['اشتراک‌های دیجیتال',categoryRoute('premium')],developer:['ابزار توسعه',categoryRoute('developer')],spnas:['همهٔ محصولات','catalog']
+  roblox:['دیدن گیفت‌کارت‌ها',categoryRoute('gift')],gift:['دیدن گیفت‌کارت‌ها',categoryRoute('gift')],youtube:['اشتراک‌های دیجیتال',categoryRoute('premium')],music:['اشتراک‌های دیجیتال',categoryRoute('premium')],developer:['ابزار توسعه',categoryRoute('developer')],office:['ابزارهای اداری',categoryRoute('office')],design:['طراحی و گرافیک',categoryRoute('design')],learning:['یادگیری آنلاین',categoryRoute('learning')],team:['خدمات تیمی',categoryRoute('team')],premium:['اشتراک دیجیتال',categoryRoute('premium')],security:['امنیت دیجیتال',categoryRoute('security')],spnas:['همهٔ محصولات','catalog']
  })[k]||['اشتراک '+({chatgpt:'ChatGPT',claude:'Claude',perplexity:'Perplexity',gemini:'Gemini'})[k],'product/'+k]
  const decorate=(node,keys,compact=false)=>{
   if(!node)return
@@ -378,7 +378,7 @@ function lightPage(r,pg){
   const actions=E('div','sp-actions')
   hero.querySelector('.hero-copy').append(actions)
   const more=A(['گشت در فروشگاه',I('arrow')],'about','sp-more')
-  SPFX.mount(hero.querySelector('.sp-cloud'),['spnas','roblox','youtube',...brandKeys,'music','gift','developer'],{change:(i,k)=>{
+  SPFX.mount(hero.querySelector('.sp-cloud'),['spnas','roblox','youtube',...brandKeys,'music','gift','developer','office','design','learning','team','premium','security'],{change:(i,k)=>{
    const [name,route]=destination(k)
    actions.replaceChildren(A(name,route,'sp-buy'),more)
   }})

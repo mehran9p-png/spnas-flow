@@ -6,7 +6,7 @@ const low=matchMedia('(max-width:740px), (pointer:coarse)').matches
 
 const tau=Math.PI*2
 const titles={roblox:'Roblox',youtube:'YouTube',spnas:'SPNAS',chatgpt:'ChatGPT',gemini:'Gemini',claude:'Claude',perplexity:'Perplexity',music:'موسیقی',gift:'کارت هدیه',developer:'توسعه',learning:'یادگیری',design:'طراحی',team:'کار تیمی',office:'ابزار اداری',security:'امنیت',premium:'اشتراک',sale:'تخفیف‌ها',best:'پرفروش‌ها',blog:'مجله'}
-const inks={spnas:'#d4acff',chatgpt:'#73f7d1',gemini:'#97acff',claude:'#ffab7b',perplexity:'#72e5fa',roblox:'#a4beff',youtube:'#ff8094',music:'#ff92ca',gift:'#fdbbd7',developer:'#84cfff',learning:'#ffcd83',design:'#f997c2',team:'#7adfcf',security:'#96eadf',sale:'#ffa493'}
+const inks={spnas:'#d4acff',chatgpt:'#73f7d1',gemini:'#97acff',claude:'#ffab7b',perplexity:'#72e5fa',roblox:'#a4beff',youtube:'#ff8094',music:'#ff92ca',gift:'#fdbbd7',developer:'#84cfff',learning:'#ffcd83',design:'#f997c2',team:'#7adfcf',security:'#96eadf',sale:'#ffa493',office:'#8fd0ff',premium:'#ffd166'}
 const logos={chatgpt:'openai',gemini:'gemini-color',claude:'claude-color',perplexity:'perplexity-color'}
 const paths={
 spnas:'M85 8H34L6 36l20 20h33L48 67H11L0 87H57L89 55 69 36H37l9-10h29z M99 80a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
@@ -110,7 +110,7 @@ async function relief(key){
  const side=300,c=document.createElement('canvas');c.width=c.height=side
  const ctx=c.getContext('2d',{willReadFrequently:true})
  if(logos[key]){
-  const img=new Image(),src='/assets/brands/'+logos[key]+'.svg'
+  const img=new Image(),src='assets/brands/'+logos[key]+'.svg'
   img.src=src
   try{await img.decode();ctx.drawImage(img,8,8,284,284)}catch{return relief('spnas')}
  }else{
@@ -293,13 +293,16 @@ function mount(host,keys,{story=false,change=()=>{}}={}){
  const prev=()=>step((selected-1+keys.length)%keys.length),next=()=>step((selected+1)%keys.length)
  if(home){
   const landing=full.parentElement
+  const slugShapes={'office-tools':'office','design-kit':'design','learning-pass':'learning','api-tools':'developer','digital-card':'gift','team-setup':'team','digital-pass':'premium','security-kit':'security'}
   const follow=e=>{
    const card=e.target.closest('.product-tile')
-   if(!card||card.contains(e.relatedTarget)||pause)return
-   const slug=(card.hash||card.pathname).split('/').pop().split('?')[0],idx=keys.indexOf(slug)
-   if(idx>=0){choose(idx);deadline=clock+6}
+   if(!card||pause)return
+   if(e.type==='pointerover'&&card.contains(e.relatedTarget))return
+   const slug=(card.hash||card.pathname).split('/').pop().split('?')[0]
+   const idx=keys.indexOf(card.dataset.shape||slugShapes[slug]||slug)
+   if(idx>=0){manual=true;automatic=false;sync();choose(idx)}
   }
-  on(landing,'pointerover',follow);on(landing,'focusin',follow)
+  on(landing,'pointerover',follow);on(landing,'focusin',follow);on(landing,'pointerdown',follow)
  }
  if(keys.length>1)button('‹','شکل قبلی',prev)
  const label=document.createElement('bdi');tools.append(label)
