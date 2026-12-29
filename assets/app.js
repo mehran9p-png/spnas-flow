@@ -11,7 +11,7 @@ const D = (tag, attrs = {}, ...children) => { const e = document.createElement(t
     else if (k === 'checked' || k === 'disabled' || k === 'selected' || k === 'required' || k === 'open')
         e[k] = !!v;
     else
-        e.setAttribute(k, (k==='src' && window.SPFiles?.[String(v).split('?')[0]])||String(v));
+        e.setAttribute(k, String(v));
 } for (const c of children.flat(Infinity)) {
     if (c !== null && c !== undefined && c !== false)
         e.append(c instanceof Node ? c : document.createTextNode(String(c)));
@@ -77,7 +77,7 @@ function currentPath() { let h = location.hash.slice(1).replace(/^\//, ''); if (
     return h; let m = location.pathname.match(/^\/(product|blog)\/([^/]+)\/?$/); return m ? (m[1] === 'blog' ? 'article' : 'product') + '/' + m[2] : 'home'; }
 function requireUser() { if (db.user)
     return true; backTo = currentPath(); go('login'); return false; }
-function brand() { return D('a', { class: 'brand', href: '#/home', 'aria-label': db.settings.brand + '، صفحه اصلی' }, D('img', { src: 'assets/art/mark.svg?v=1.2.0', alt: '', width: 38, height: 38 }), D('span', {}, D('strong', {}, db.settings.brand || 'SPNAS'), D('small', { class: 'english' }, 'DIGITAL STORE'))); }
+function brand() { return D('a', { class: 'brand', href: '#/home', 'aria-label': db.settings.brand + '، صفحه اصلی' }, D('img', { src: 'assets/art/mark.svg?v=1.2.2', alt: '', width: 38, height: 38 }), D('span', {}, D('strong', {}, db.settings.brand || 'SPNAS'), D('small', { class: 'english' }, 'DIGITAL STORE'))); }
 function toggleTheme() { theme = theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = theme; saveLocal('theme', theme); toast(theme === 'light' ? 'حالت روشن فعال شد' : 'حالت تیره فعال شد'); }
 
 /* Persistent store header, navigation and footer */
@@ -131,7 +131,7 @@ catch {
     throw er;
 } if (data.csrfToken)
     db.csrfToken = data.csrfToken; return data; }
-async function refresh() { if (location.protocol==='file:' || location.hostname.endsWith('.github.io')) {previewMode=true;db=window.SPDemo||await (await fetch('assets/bootstrap-preview.json')).json();shell();return db;} try { db = await request('bootstrap'); } catch (e) { let r = await fetch('assets/bootstrap-preview.json', { cache: 'no-store' }); if (!r.ok) throw e; let data = await r.json(); if (!Array.isArray(data.products) || !Array.isArray(data.categories) || !data.settings) throw e; previewMode = true; db = data; } shell(); return db; }
+async function refresh() { if (location.protocol==='file:' || location.hostname.endsWith('.github.io')) { previewMode=true; db=await (await fetch('assets/bootstrap-preview.json')).json(); shell(); return db; } try { db = await request('bootstrap'); } catch (e) { let r = await fetch('assets/bootstrap-preview.json', { cache: 'no-store' }); if (!r.ok) throw e; let data = await r.json(); if (!Array.isArray(data.products) || !Array.isArray(data.categories) || !data.settings) throw e; previewMode = true; db = data; } shell(); return db; }
 function errorBox(e, fn) { return E('div', 'error', D('p', {}, e.message || 'خطای نامشخص'), fn && btn('تلاش دوباره', fn, 'secondary')); }
 const formErr = f => { let e = f.querySelector('.formerr'); if (!e) {
     e = D('div', { class: 'formerr', role: 'alert' });
@@ -168,7 +168,7 @@ function artPath(url, key) { if (typeof url === 'string' && url.startsWith('asse
     catch { }
 } return 'assets/art/cover-' + coverIndex(key) + '.svg'; }
 function img(url, key, cl, alt = '') { let fallback = 'assets/art/cover-' + coverIndex(key) + '.svg', el = D('img', { src: artPath(url, key), alt, loading: 'lazy', decoding: 'async', class: cl || '', referrerpolicy: 'no-referrer' }); el.addEventListener('error', () => { if (!el.src.endsWith(fallback))
-    el.src = window.SPFiles?.[fallback]||fallback; }, { once: true }); return el; }
+    el.src = fallback; }, { once: true }); return el; }
 const brands = {
     chatgpt:['openai','نوشتن و برنامه‌نویسی',['نوشتن','برنامه‌نویسی','تحلیل داده']],
     gemini:['gemini-color','تصویر و تحلیل داده',['تصویر','تحلیل داده','نوشتن']],
@@ -351,12 +351,15 @@ function particleStory(){
   E('div','sp-cloud'),E('div','sp-line',E('i',''))))
 }
 function lightPage(r,pg){
- SPFX.stop()
  const brandKeys=['chatgpt','gemini','claude','perplexity']
  const keysFor=slug=>slug==='ai'?brandKeys:[({gift:'roblox',premium:'youtube',audio:'music'})[slug]||slug||'spnas',...(slug==='gift'?['gift']:slug==='premium'?['music']:[])]
  const findCat=id=>db.categories.find(c=>String(c.id)===String(id))
+ const categoryRoute=slug=>{
+  const category=db.categories.find(c=>c.slug===slug)
+  return category?'catalog?category='+enc(category.id):'catalog'
+ }
  const destination=k=>({
-  roblox:['دیدن گیفت‌کارت‌ها','catalog?category=8'],gift:['دیدن گیفت‌کارت‌ها','catalog?category=8'],youtube:['اشتراک‌های دیجیتال','catalog?category=10'],music:['اشتراک‌های دیجیتال','catalog?category=10'],developer:['ابزار توسعه','catalog?category=7'],spnas:['همهٔ محصولات','catalog']
+  roblox:['دیدن گیفت‌کارت‌ها',categoryRoute('gift')],gift:['دیدن گیفت‌کارت‌ها',categoryRoute('gift')],youtube:['اشتراک‌های دیجیتال',categoryRoute('premium')],music:['اشتراک‌های دیجیتال',categoryRoute('premium')],developer:['ابزار توسعه',categoryRoute('developer')],spnas:['همهٔ محصولات','catalog']
  })[k]||['اشتراک '+({chatgpt:'ChatGPT',claude:'Claude',perplexity:'Perplexity',gemini:'Gemini'})[k],'product/'+k]
  const decorate=(node,keys,compact=false)=>{
   if(!node)return
@@ -369,6 +372,7 @@ function lightPage(r,pg){
  if(r.p==='home'){
   const hero=pg.querySelector('.hero')
   if(!hero)return
+  hero.querySelector('.hero-art').replaceWith(E('div','sp-cloud'))
   hero.classList.add('sp-shell')
   hero.querySelector('.pass-label').replaceChildren(I('spark'),db.settings.brand+'   /   فروشگاه دیجیتال')
   const actions=E('div','sp-actions')
@@ -410,6 +414,7 @@ function lightPage(r,pg){
    ['music','موسیقی و سرگرمی','پیش از خرید اشتراک، مدت اعتبار و شرایط تمدید رو بررسی کن.'],
    ['spnas','انتخاب با توست','همهٔ محصولات رو یک‌جا ببین یا با جستجو سراغ سرویس دلخواهت برو.']
   ]
+  if(!pg.querySelector('.sp-stage'))return
   const stage=pg.firstElementChild
   SPFX.mount(stage.querySelector('.sp-cloud'),scenes.map(x=>x[0]),{story:true,change:(i,key)=>{
    const [name,route]=destination(key)
@@ -427,6 +432,23 @@ function lightPage(r,pg){
   if(spot){const field=E('div','sp-cloud');spot.lastElementChild.replaceWith(field);spot.classList.add('sp-shell','sp-product');SPFX.mount(field,['blog'])}
  }
 }
+
+// Render from the API immediately. Upgrade only the current route once Flow loads.
+let activeView;
+function enhanceView(){
+    if (!activeView || !window.flowReady) return;
+    SPFX.stop();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const {r,pg}=activeView;
+    if (!pg.isConnected) return;
+    if (r.p==='about' && !pg.classList.contains('sp-story')) {
+        const story=particleStory();
+        pg.replaceWith(story);
+        activeView.pg=story;
+    }
+    lightPage(r,activeView.pg);
+}
+window.addEventListener('spnas-flow-ready',enhanceView,{once:true});
 
 function home() {
     let picks = db.products.filter(p => p.featured);
@@ -448,7 +470,8 @@ function home() {
         E('div','quicklinks',ai && A('هوش مصنوعی ←','catalog?category='+enc(ai.id)),
             plus && A('ChatGPT Plus','product/chatgpt?variant='+enc(plus.id)),
             gift && A('گیفت کارت','catalog?category='+enc(gift.id)),A('تخفیف‌ها','sale'))),
-        E('div','sp-cloud')),
+        E('div','hero-art app-stack', ['claude-color','gemini-color','openai'].map(name =>
+            E('span','app-gem',D('img',{src:'assets/brands/'+name+'.svg',alt:'',width:88,height:88}))))),
         storefront(picks,ai));
 }
 function matchesProduct(p, query) {
@@ -891,9 +914,10 @@ async function render(opts = {}) { let n = ++epoch, r = route(); if (dlg.open)
         case 'article':
             pg = article(r.s[0]);
             break;
+        case 'faq':
+        case 'terms':
         case 'about':
-            pg=particleStory(); break;
-        case 'faq': case 'terms': case 'contact':
+        case 'contact':
             pg = staticPage(r.p);
             break;
         default: pg = notFound();
@@ -902,7 +926,7 @@ async function render(opts = {}) { let n = ++epoch, r = route(); if (dlg.open)
 catch (e) {
     pg = E('div', 'panel stack', D('h2', {}, 'نمایش صفحه ممکن نشد'), errorBox(e, () => render()), e.status === 401 && btn('ورود به حساب', () => { backTo = currentPath(); go('login'); }, 'primary'));
 } if (n !== epoch)
-    return; MAIN.replaceChildren(pg); lightPage(r,pg); let nd = $('#mobile-menu'); if (nd) {
+    return; MAIN.replaceChildren(pg); activeView={r,pg}; enhanceView(); let nd = $('#mobile-menu'); if (nd) {
     nd.classList.remove('open');
     document.querySelector('[aria-controls="mobile-menu"]')?.setAttribute('aria-expanded', 'false');
 } if (opts.focus !== false)

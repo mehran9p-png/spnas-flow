@@ -25,7 +25,7 @@ blog:'M4 16Q25 9 47 22V89Q23 77 4 84Z M96 16Q75 9 53 22V89Q77 77 96 84Z'
 const cache=new Map()
 function random(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}
 
-const T=THREE, PI=Math.PI, clamp=(x,l=0,h=1)=>Math.max(l,Math.min(x,h)), easing=x=>(x=clamp(x),x*x*(3-2*x))
+const T=window.THREE, PI=Math.PI, clamp=(x,l=0,h=1)=>Math.max(l,Math.min(x,h)), easing=x=>(x=clamp(x),x*x*(3-2*x))
 const size=low?132:208, count=size*size, samples=size*size
 // Indexed surfaces, with normals and independent rigid groups for the masonry.
 function build(key){
@@ -110,8 +110,8 @@ async function relief(key){
  const side=300,c=document.createElement('canvas');c.width=c.height=side
  const ctx=c.getContext('2d',{willReadFrequently:true})
  if(logos[key]){
-  const img=new Image(),src='assets/brands/'+logos[key]+'.svg'
-  img.src=window.SPFiles?.[src]||src
+  const img=new Image(),src='/assets/brands/'+logos[key]+'.svg'
+  img.src=src
   try{await img.decode();ctx.drawImage(img,8,8,284,284)}catch{return relief('spnas')}
  }else{
   ctx.translate(6,6);ctx.scale(2.88,2.88);ctx.fill(new Path2D(paths[key]||paths.spnas),'evenodd')
@@ -296,7 +296,7 @@ function mount(host,keys,{story=false,change=()=>{}}={}){
   const follow=e=>{
    const card=e.target.closest('.product-tile')
    if(!card||card.contains(e.relatedTarget)||pause)return
-   const slug=card.hash.split('/').pop().split('?')[0],idx=keys.indexOf(slug)
+   const slug=(card.hash||card.pathname).split('/').pop().split('?')[0],idx=keys.indexOf(slug)
    if(idx>=0){choose(idx);deadline=clock+6}
   }
   on(landing,'pointerover',follow);on(landing,'focusin',follow)
@@ -350,11 +350,15 @@ function mount(host,keys,{story=false,change=()=>{}}={}){
  on(root,'pointerdown',e=>{point(e);pulse=clock;px=x;py=y})
  on(root,'pointerup',e=>{if(e.pointerType==='touch'){active=false;hover=false}})
  on(root,'pointerleave',()=>{active=false;hover=false});on(root,'pointercancel',()=>{active=false;hover=false})
- on(window,'scroll',scroll);on(document,'visibilitychange',play)
+ on(window,'scroll',scroll);on(document,'visibilitychange',resume)
+ function resume(){
+  if(document.hidden||!visible){cancelAnimationFrame(frame);frame=0}
+  else play()
+ }
  on(reduced,'change',()=>{pause=reduced.matches;automatic=false;sync();play()})
  on(canvas,'webglcontextlost',()=>{broken=true;gpu=surface();mount(host,keys,{story,change})})
  const ro=new ResizeObserver(resize);ro.observe(root)
- const io=new IntersectionObserver(v=>{visible=v[0].isIntersecting;play()});io.observe(root)
+ const io=new IntersectionObserver(v=>{visible=v[v.length-1].isIntersecting;resume()});io.observe(root)
  function render(ms){
   frame=0;if(!alive||!visible||!model||!w||!h||document.hidden)return
   const dt=Math.min(.12,(ms-last)/1000)
@@ -436,3 +440,8 @@ function mount(host,keys,{story=false,change=()=>{}}={}){
 }
 return {mount,stop,titles}
 })()
+
+if (window.THREE) {
+ window.flowReady=true
+ window.dispatchEvent(new Event('spnas-flow-ready'))
+}

@@ -682,3 +682,34 @@ body:has(.landing) .catrail{display:none}
  .product-tile:nth-child(2n) .rim:before{animation-delay:-3s}
  .product-tile:nth-child(3n) .rim:before{animation-delay:-5s}
 }
+
+/* Flow on phones: reserve only the title's left side for the particle field. */
+@media(max-width:740px){
+ .shellhead .headrow{height:58px;min-height:58px;padding-block:0;gap:6px;flex-wrap:nowrap}
+ .shellhead .headtools{gap:5px}
+ .shellhead .headrow :is(.button,.iconbtn,.brand){min-width:40px;min-height:40px;white-space:nowrap}
+ .shellhead .brand img{width:31px;height:31px}
+ .shellhead .brand small{display:none}
+ .shellhead .headrow .i{width:19px;height:19px}
+ .landing .hero.compact.sp-shell .hero-copy{padding:14px 14px 64px}
+ .landing .hero.compact.sp-shell .pass-label{width:62%;font-size:12px}
+ .landing .hero.compact.sp-shell .hero-copy h1{max-width:61%;min-height:64px;display:flex;align-items:center;font-size:clamp(19px,5.4vw,25px);line-height:1.55}
+ .landing .hero.compact.sp-shell .sp-cloud{position:absolute;inset:0;display:block;height:auto;padding:0;pointer-events:none}
+ .landing .hero.sp-shell .sp-field{position:absolute;left:0;top:3px;width:39%;height:108px;pointer-events:auto}
+ .landing .hero.sp-shell .sp-keys{position:absolute;bottom:10px;left:0;right:0;pointer-events:auto;z-index:3}
+ .landing .hero.sp-shell .sp-keys button{width:40px;height:40px}
+ .landing .hero.sp-shell .sp-keys button.autoK{width:auto}
+ .landing .hero.compact.sp-shell .quicklinks{display:flex;flex-wrap:nowrap;justify-content:start;overflow-x:auto;gap:9px;scrollbar-width:none;padding:3px 0}
+ .landing .hero.compact.sp-shell .quicklinks a{flex:none;white-space:nowrap;font-size:13px;padding:5px 12px;min-height:40px;border:1px solid #ffffff38;border-radius:25px;background:#ffffff0b;display:flex;align-items:center}
+ .landing .hero.compact.sp-shell .shop-search input{font-size:16px}
+ .landing .hero.sp-shell .sp-actions{margin-top:9px}
+ .landing .hero.sp-shell .sp-actions a{min-height:40px;margin:0;font-size:13px}
+}
+@media(max-width:740px){
+ .shellhead .mobile-nav:not(.open)+.catrail{display:none}
+ .shellhead .mobile-nav.open a{min-height:40px}
+}
+/* Draw controls independently of symbol coverage in the Persian font. */
+.sp-shell .sp-keys button[aria-label*="حرکت"]{font-size:0}
+.sp-keys button[aria-label="توقف حرکت"]::before{content:"";width:5px;height:13px;border-inline:3px solid currentColor;box-sizing:content-box}
+.sp-keys button[aria-label="ادامه حرکت"]::before{content:"";border-block:7px solid transparent;border-left:11px solid currentColor;margin-left:3px}
