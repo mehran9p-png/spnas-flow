@@ -81,7 +81,7 @@ function currentPath() { let h = location.hash.slice(1).replace(/^\//, ''); if (
     return h; let m = location.pathname.match(/^\/(product|blog)\/([^/]+)\/?$/); return m ? (m[1] === 'blog' ? 'article' : 'product') + '/' + m[2] : 'home'; }
 function requireUser() { if (db.user)
     return true; backTo = currentPath(); go('login'); return false; }
-function brand() { return D('a', { class: 'brand', href: '#/home', 'aria-label': db.settings.brand + '، صفحه اصلی' }, D('img', { src: 'assets/art/mark.svg?v=1.3.1-lilac', alt: '', width: 38, height: 38 }), D('span', {}, D('strong', {}, db.settings.brand || 'SPNAS'), D('small', { class: 'english' }, 'DIGITAL STORE'))); }
+function brand() { return D('a', { class: 'brand', href: '#/home', 'aria-label': db.settings.brand + '، صفحه اصلی' }, D('img', { src: 'assets/art/mark.svg?v=1.3.1-lilac-next', alt: '', width: 38, height: 38 }), D('span', {}, D('strong', {}, db.settings.brand || 'SPNAS'), D('small', { class: 'english' }, 'DIGITAL STORE'))); }
 function toggleTheme() { theme = theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = theme; if(!saveLocal('theme', theme))return toast('پوسته فقط تا بازخوانی صفحه تغییر کرد.'); toast(theme === 'light' ? 'حالت روشن فعال شد' : 'حالت تیره فعال شد'); }
 
 /* Persistent store header, navigation and footer */
@@ -200,6 +200,24 @@ const brands = {
     claude:['claude-color','تحلیل سند و کدنویسی',['پژوهش','نوشتن','برنامه‌نویسی']],
     perplexity:['perplexity-color','جست‌وجو با ذکر منابع',['پژوهش']]
 };
+const mainSlugs=['chatgpt','gemini','claude','perplexity','roblox','apple-music','youtube-premium','spotify','surfshark','windscribe'];
+Object.assign(brands,{
+ 'apple-music':['apple-music','موسیقی و آلبوم',['موسیقی','اپل']],
+ 'youtube-premium':['youtube-premium','ویدیو و موسیقی',['ویدیو','یوتیوب']],
+ spotify:['spotify','موسیقی و پادکست',['موسیقی','اسپاتیفای']],
+ roblox:['roblox','اعتبار بازی',['بازی','روبلاکس']],
+ surfshark:['surfshark','وی‌پی‌ان دوماهه',['وی‌پی‌ان','سرف‌شارک']],
+ windscribe:['windscribe','وی‌پی‌ان یک‌ساله',['وی‌پی‌ان','ویندسکرایب']]
+});
+// Public bootstrap omits products without active packages. Keep inquiry links separate from order data.
+function displayProducts(){
+ const products=[...db.products];
+ for(const [slug,name,group] of [['spotify','اشتراک Spotify Premium','music'],['roblox','اعتبار Roblox','games']]){
+  const cat=db.categories.find(c=>c.slug===group);
+  if(cat&&!products.some(p=>p.slug===slug))products.push({slug,name,categoryId:cat.id,variants:[],description:'تماس بگیرید'});
+ }
+ return products;
+}
 const brandOf = p => Object.hasOwn(brands,p.slug) ? brands[p.slug] : null;
 const logo = p => D('img',{src:'assets/brands/'+brandOf(p)[0]+'.svg',alt:'',class:'service-logo'});
 function artwork(p) {
@@ -263,11 +281,12 @@ function edgeLight(tile) {
 }
 function productCard(p) {
     const target=p.offer || startingPlan(p);
-    const href = p.offer ? '#/'+productPath(p)+'?variant='+enc(target.id) : (previewMode ? '#/' : '/')+productPath(p);
-    return edgeLight(D('a',{class:'itemcard product-tile',href,'data-testid':'product-card'},
-        E('div','cardimage',artwork(p),E('span','plan-count',fmt(visibleVariants(p).length)+' بسته'),discounted(target) && E('span','discount',fmt(Math.round(100*(1-target.price/target.listPrice)))+'٪ تخفیف')),
+    const inquiry=!target && ['roblox','spotify'].includes(p.slug);
+    const href = inquiry ? '#/contact' : p.offer ? '#/'+productPath(p)+'?variant='+enc(target.id) : '/'+productPath(p);
+    return edgeLight(D('a',{class:'itemcard product-tile',href,'data-shape':p.slug,'data-testid':'product-card'},
+        E('div','cardimage',artwork(p),!inquiry && E('span','plan-count',fmt(visibleVariants(p).length)+' بسته'),discounted(target) && E('span','discount',fmt(Math.round(100*(1-target.price/target.listPrice)))+'٪ تخفیف')),
         E('div','cardinfo',D('h3',{},p.name),E('span','purpose',p.offer?.name || brandOf(p)?.[1] || catName(p))),
-        E('div','cardfoot',target ? D('span',{},D('small',{},db.settings.demoCatalog ? (p.offer?'قیمت نمونه':'نمونه از') : (p.offer?'قیمت':'شروع از')),priceTag(target)):tag('ناموجود'),I('arrow'))));
+        E('div','cardfoot',target ? D('span',{},D('small',{},db.settings.demoCatalog ? (p.offer?'قیمت نمونه':'نمونه از') : (p.offer?'قیمت':'شروع از')),priceTag(target)):inquiry?E('strong','inquiry','تماس بگیرید'):tag('ناموجود'),I('arrow'))));
 }
 function collection(kind) {
     if (kind==='sale') return db.products.flatMap(p=>visibleVariants(p).filter(discounted).map(offer=>({...p,offer})));
@@ -299,7 +318,34 @@ function articleCard(a) { return D('a', { class: 'itemcard', href: (previewMode 
 function showcase(products, title, action) {
     if (!products.length) return empty('هنوز محصولی منتشر نشده است.');
     const strip = E('div', 'offer-strip', products.map(productCard));
-    const slide = direction => strip.scrollBy({left:direction * (strip.firstChild.offsetWidth + 14)});
+    const step=()=>strip.firstChild.getBoundingClientRect().width+parseFloat(getComputedStyle(strip).columnGap);
+    const slide = direction => strip.scrollBy({left:direction*step()});
+    let drag;
+    strip.addEventListener('dragstart',e=>e.preventDefault());
+    strip.addEventListener('pointerdown',e=>{
+        if(e.pointerType==='mouse'&&e.button===0)drag={x:e.clientX,start:strip.scrollLeft,id:e.pointerId};
+    });
+    strip.addEventListener('pointermove',e=>{
+        if(!drag||drag.id!==e.pointerId||!(e.buttons&1))return;
+        const dx=e.clientX-drag.x;
+        if(!drag.moved&&Math.abs(dx)<6)return;
+        if(!drag.moved){
+            drag.moved=true;strip.setPointerCapture(e.pointerId);strip.classList.add('dragging');
+        }
+        strip.scrollLeft=drag.start-dx;
+    });
+    function finish(){
+        if(!drag)return;
+        const moved=drag.moved;drag=null;
+        if(!moved)return;
+        const target=Math.round(strip.scrollLeft/step())*step();
+        strip.classList.remove('dragging');
+        strip.scrollTo({left:target});
+    }
+    strip.addEventListener('pointerup',finish);
+    strip.addEventListener('lostpointercapture',finish);
+    strip.addEventListener('pointercancel',finish);
+    strip.addEventListener('pointerleave',()=>{if(!drag?.moved)drag=null});
     const prev = btn('›', () => slide(1), 'slide', null, {'aria-label':'محصول قبلی'});
     const next = btn('‹', () => slide(-1), 'slide', null, {'aria-label':'محصول بعدی'});
     function update() {
@@ -323,7 +369,9 @@ function storefront(picks,ai){
     const category = slug=>db.categories.find(c=>c.slug===slug);
     const routeFor = c=>'catalog?category='+enc(c.id);
     const group=slugs=>db.products.filter(p=>slugs.some(s=>category(s)?.id===p.categoryId));
+    const catalog=displayProducts();
     const groups=[
+        ['همه',mainSlugs.map(slug=>catalog.find(p=>p.slug===slug)).filter(Boolean)],
         [ai?.name||'منتخب',ai?group(['ai']):picks],
         ['کار و خلاقیت',group(['office','design','developer','learning'])],
         ['تخفیف‌ها',collection('sale')]
@@ -342,9 +390,9 @@ function storefront(picks,ai){
             return v && A([E('span','service-name',brandOf(p)?logo(p):I('box'),p.name),
                 E('span','muted',v.name),priceTag(v),I('arrow')],productPath(p)+'?variant='+enc(v.id),'compare-line');
         });
-        comparison.replaceChildren(sect(index===0?'مقایسه بسته‌های پایه':'مقایسه بسته‌ها · '+name,
+        comparison.replaceChildren(sect(name==='همه'?'مقایسه بسته‌های پایه':'مقایسه بسته‌ها · '+name,
             db.settings.demoCatalog?'قیمت‌های نمونه به تومان':null,
-            A('مشاهده همه ←',index===0&&ai?routeFor(ai):name==='تخفیف‌ها'?'sale':'catalog','textlink')),
+            A('مشاهده همه ←',name===ai?.name&&ai?routeFor(ai):name==='تخفیف‌ها'?'sale':'catalog','textlink')),
             E('div','compare-list',rows));
     }
     groups.forEach(([name],i)=>tabs.append(btn(name,()=>{pick(i);tabs.children[i].focus({preventScroll:true})},'pick')));
@@ -406,10 +454,10 @@ function lightPage(r,pg){
   const cloud=E('div','sp-cloud')
   art.replaceWith(cloud)
   hero.classList.add('has-particles')
-  const marks=['openai','gemini-color','claude-color','perplexity-color']
-  SPFX.mount(cloud,brandKeys,{change:i=>{
-   cloud.style.setProperty('--left-mark','url("brands/'+marks[(i+2)%4]+'.svg")')
-   cloud.style.setProperty('--right-mark','url("brands/'+marks[(i+1)%4]+'.svg")')
+  const marks=mainSlugs.map(k=>brands[k][0])
+  SPFX.mount(cloud,mainSlugs,{change:i=>{
+   cloud.style.setProperty('--left-mark','url("brands/'+marks[(i+2)%marks.length]+'.svg")')
+   cloud.style.setProperty('--right-mark','url("brands/'+marks[(i+1)%marks.length]+'.svg")')
   }})
  }else if(r.p==='catalog'){
   const intro=pg.querySelector('.ai-intro')
@@ -476,8 +524,8 @@ function enhanceView(){
     if(!window.flowReady){
         if(matchMedia('(prefers-reduced-motion: reduce)').matches||
           !['home','tour','catalog','product','sale','best','blog','faq','contact','terms','article'].includes(activeView.r.p))return;
-        flowLoading??=loadScript('assets/three.min.js?v=1.3.1-lilac')
-          .then(()=>loadScript('assets/particles.js?v=1.3.0-lilac'))
+        flowLoading??=loadScript('assets/three.min.js?v=1.3.1-lilac-next')
+          .then(()=>loadScript('assets/particles.js?v=1.3.1-lilac-next'))
           .catch(()=>{flowLoading=null;console.warn('نمای ثابت فروشگاه فعال است.')});
         return;
     }
@@ -583,7 +631,7 @@ function catalog(pr) {
   if(!cards.has(product))cards.set(product,productCard(product));
   return cards.get(product);
  }
- function upd() { const terms=norm(q.value).split(/\s+/);let arr = db.products.filter(p => (!cat.value || String(p.categoryId) === cat.value) && matchesProduct(p,terms)); arr.sort((a, b) => sort.value === 'low' ? sPrice(a) - sPrice(b) : sort.value === 'high' ? sPrice(b) - sPrice(a) : sort.value === 'name' ? a.name.localeCompare(b.name, 'fa') : Number(b.featured) - Number(a.featured)); count.textContent = fmt(arr.length) + ' محصول'; out.replaceChildren(...(arr.length ? arr.map(cachedCard) : [empty('محصولی با این مشخصات پیدا نشد.', btn('پاک کردن فیلترها', () => { q.value = ''; cat.value = ''; sort.value = 'featured'; upd(); }, 'secondary'))])); let params = new URLSearchParams(); if (q.value)
+ function upd() { const terms=norm(q.value).split(/\s+/);let arr = displayProducts().filter(p => (!cat.value || String(p.categoryId) === cat.value) && matchesProduct(p,terms)); arr.sort((a, b) => sort.value === 'low' ? sPrice(a) - sPrice(b) : sort.value === 'high' ? sPrice(b) - sPrice(a) : sort.value === 'name' ? a.name.localeCompare(b.name, 'fa') : Number(b.featured) - Number(a.featured)); count.textContent = fmt(arr.length) + ' محصول'; out.replaceChildren(...(arr.length ? arr.map(cachedCard) : [empty('محصولی با این مشخصات پیدا نشد.', btn('پاک کردن فیلترها', () => { q.value = ''; cat.value = ''; sort.value = 'featured'; upd(); }, 'secondary'))])); let params = new URLSearchParams(); if (q.value)
     params.set('q', q.value); if (cat.value)
     params.set('category', cat.value); if (sort.value !== 'featured')
     params.set('sort', sort.value); history.replaceState(null, '', '#/catalog' + (params.size ? '?' + params : '')); } q.oninput = upd; cat.onchange = sort.onchange = upd; upd(); return D('div', {}, crumbs('فروشگاه'), head('کاتالوگ / CATALOG', 'محصولات فروشگاه', 'جستجو، انتخاب دسته و مرتب‌سازی بر اساس قیمت.'), E('div', 'catalogtools', field('جستجوی محصول', q), field('دسته‌بندی', cat), field('مرتب‌سازی', sort)), sect('نتایج', null, count), out); }
@@ -799,7 +847,7 @@ function cartPage() {
         throw e;
     }
     finally {
-        checkoutBusy = false, previewMode = false;
+        checkoutBusy = false;
     } });
     return D('div', {}, crumbs('سبد خرید'), head('سبد / CART', 'سبد خرید', 'بسته‌ها و تعداد را بررسی کنید؛ قیمت نهایی روی سرور محاسبه می‌شود.'), lines.length ? E('div', 'twocol', E('div', 'panel stack', lines.map(r => { let it = r.found; return E('div', 'linecard', E('div', 'row', it && E('div','thumb',artwork(it.p)), E('div', 'flex1', it ? A(it.p.name, productPath(it.p)+'?variant='+it.v.id, 'textlink') : tag('دیگر قابل سفارش نیست'), D('h3', {}, it?.v.name || 'بسته حذف‌شده'), it && hint([it.v.accessType,it.v.duration,it.v.delivery,it.v.warranty].filter(Boolean).join(' · ')),it && E('div','unit-cost','قیمت واحد ',priceTag(it.v))), iconbtn('حذف بسته', 'trash', () => setQty(r.variantId, 0), { class: 'iconbtn danger' })), E('div', 'spread top-space', E('div', 'qty', iconbtn('افزایش تعداد', 'plus', () => setQty(r.variantId, r.quantity + 1), { disabled: r.quantity >= 20 || !it, 'data-testid': 'qty-plus', 'data-qty-focus': 'plus-' + r.variantId }), D('bdi', {}, fmt(r.quantity)), iconbtn('کاهش تعداد', 'minus', () => setQty(r.variantId, r.quantity - 1), { disabled: r.quantity <= 1, 'data-qty-focus': 'minus-' + r.variantId })), it ? money(it.v.price * r.quantity) : '—')); })), form) : empty('سبد خرید شما هنوز خالی است.', A('انتخاب محصول', 'catalog', 'button primary', 'bag')));
 }
@@ -1070,7 +1118,7 @@ catch (e) {
 } if (opts.focus !== false)
     MAIN.focus({ preventScroll: true }); if (opts.scroll !== false)
     window.scrollTo({ top: 0, behavior: 'instant' }); }
-window.addEventListener('hashchange', () => { if (!previewMode && location.pathname !== '/' && location.hash.startsWith('#/'))
+window.addEventListener('hashchange', () => { if (location.pathname !== '/' && location.hash.startsWith('#/'))
     history.replaceState(null, '', '/' + location.hash); render(); });
 document.querySelector('.skip').addEventListener('click', e => { e.preventDefault(); MAIN.focus(); MAIN.scrollIntoView(); });
 window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });

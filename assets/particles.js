@@ -8,6 +8,9 @@ const tau=Math.PI*2
 const titles={roblox:'Roblox',youtube:'YouTube',spnas:'SPNAS',chatgpt:'ChatGPT',gemini:'Gemini',claude:'Claude',perplexity:'Perplexity',music:'موسیقی',gift:'کارت هدیه',developer:'توسعه',learning:'یادگیری',design:'طراحی',team:'کار تیمی',office:'ابزار اداری',security:'امنیت',premium:'اشتراک',sale:'تخفیف‌ها',best:'پرفروش‌ها',blog:'مجله'}
 const inks={spnas:'#d4acff',chatgpt:'#73f7d1',gemini:'#97acff',claude:'#ffab7b',perplexity:'#72e5fa',roblox:'#a4beff',youtube:'#ff8094',music:'#ff92ca',gift:'#fdbbd7',developer:'#84cfff',learning:'#ffcd83',design:'#f997c2',team:'#7adfcf',security:'#96eadf',sale:'#ffa493'}
 const logos={chatgpt:'openai',gemini:'gemini-color',claude:'claude-color',perplexity:'perplexity-color'}
+Object.assign(logos,{'apple-music':'apple-music','youtube-premium':'youtube-premium',roblox:'roblox',spotify:'spotify',surfshark:'surfshark',windscribe:'windscribe'})
+Object.assign(inks,{'apple-music':'#ff94c2','youtube-premium':'#ff9399',spotify:'#66edac',surfshark:'#42e5df',windscribe:'#60b7ff'})
+Object.assign(titles,{'apple-music':'Apple Music','youtube-premium':'YouTube Premium',spotify:'Spotify',surfshark:'Surfshark',windscribe:'Windscribe'})
 const paths={
 spnas:'M85 8H34L6 36l20 20h33L48 67H11L0 87H57L89 55 69 36H37l9-10h29z M99 80a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
 developer:'M28 17L0 50l28 33 10-10-19-23 19-23zM72 17l28 33-28 33-10-10 19-23-19-23zM53 7h12L47 93H35z',
@@ -235,8 +238,111 @@ function surface(){
 }
 let gpu,broken=false,dispose=()=>{}
 function stop(){dispose();dispose=()=>{}}
+// Sample the actual silhouette once. Only animate during a transition.
+function mountHero(host,keys,change){
+ const hero=host.closest('.hero'), field=document.createElement('div')
+ field.className='sp-field'
+ const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d')
+ canvas.setAttribute('aria-hidden','true')
+ field.append(canvas);host.replaceChildren(field);host.dataset.engine='canvas'
+ const side=low?192:384, density=low?112:168, total=density*density
+ canvas.width=canvas.height=side
+ const models=new Map(), seed=random(5543)
+ const offsets=Float32Array.from({length:total*2},()=>seed()-.5)
+ function load(key){
+  if(models.has(key))return models.get(key)
+  const image=new Image()
+  image.src='assets/brands/'+logos[key]+'.svg'
+  const promise=image.decode().then(()=>{
+   const stamp=document.createElement('canvas')
+   stamp.width=stamp.height=side
+   const c=stamp.getContext('2d',{willReadFrequently:true})
+   const width=side*.78
+   c.drawImage(image,(side-width)/2,(side-width)/2,width,width)
+   c.globalCompositeOperation='source-in'
+   c.fillStyle='#281341';c.fillRect(0,0,side,side)
+   const data=c.getImageData(0,0,side,side),points=[]
+   for(let y=0;y<side;y++)for(let x=0;x<side;x++){
+    const i=(y*side+x)*4
+    if(!data.data[i+3])continue
+    data.data[i+3]*=.84+seed()*.16
+    if(data.data[i+3]>120)points.push(y*side+x)
+   }
+   c.putImageData(data,0,0)
+   const cloud=new Uint32Array(total)
+   for(let i=0;i<total;i++)cloud[i]=points[Math.floor(i*points.length/total)]
+   return {stamp,cloud}
+  })
+  models.set(key,promise)
+  return promise
+ }
+ const ctrl=new AbortController(), listen=(el,event,fn)=>el.addEventListener(event,fn,{signal:ctrl.signal,passive:true})
+ let selected=-1,manual=false,automatic=!reduced.matches,alive=true,visible=false
+ let current,next,serial=0,frame=0,timer=0,start=0,due=0,pausedAt=0
+ const running=()=>alive&&visible&&!document.hidden
+ function cancel(){clearTimeout(timer);cancelAnimationFrame(frame);timer=frame=0}
+ function sync(){
+  cancel()
+  if(!running()){pausedAt ||= performance.now();return}
+  if(pausedAt){
+   const delay=performance.now()-pausedAt
+   start+=delay;due+=delay;pausedAt=0
+  }
+  if(next)frame=requestAnimationFrame(draw)
+  else if(current&&automatic&&!manual&&!reduced.matches)timer=setTimeout(()=>choose((selected+1)%keys.length),Math.max(0,due-performance.now()))
+ }
+ function draw(now){
+  frame=0
+  if(!running()||!next)return
+  const t=current&&!reduced.matches?clamp((now-start)/900):1
+  ctx.clearRect(0,0,side,side)
+  if(t>=1){
+   current=next;next=null;ctx.globalAlpha=1;ctx.drawImage(current.stamp,0,0)
+   host.dataset.settled=keys[selected];sync();return
+  }
+  const u=easing(t), spread=Math.sin(Math.PI*u), dot=side/density*1.08
+  ctx.globalAlpha=Math.max(0,1-t*5);ctx.drawImage(current.stamp,0,0)
+  ctx.globalAlpha=.88*Math.min(1,t*6,(1-t)*6);ctx.fillStyle='#2b1348'
+  for(let i=0;i<total;i++){
+   const a=current.cloud[i],b=next.cloud[i]
+   const x=(a%side)*(1-u)+(b%side)*u+spread*side*.44*offsets[2*i]
+   const y=(a/side|0)*(1-u)+(b/side|0)*u+spread*side*.38*offsets[2*i+1]
+   ctx.fillRect(x,y,dot,dot)
+  }
+  ctx.globalAlpha=clamp((t-.75)*4);ctx.drawImage(next.stamp,0,0)
+  frame=requestAnimationFrame(draw)
+ }
+ async function choose(i){
+  if(i===selected)return
+  const ticket=++serial,key=keys[i]
+  selected=i;cancel();delete host.dataset.settled
+  host.dataset.form=key;hero.style.setProperty('--tone',inks[key]);change(i,key)
+  try{
+   const model=await load(key)
+   if(!alive||ticket!==serial)return
+   next=model;start=performance.now();due=start+4500
+   if(!running())pausedAt=start
+   sync()
+   if(!manual)load(keys[(i+1)%keys.length]).catch(()=>{})
+  }catch{if(alive&&ticket===serial){next=null;due=performance.now()+4500;sync()}}
+ }
+ function follow(e){
+  const card=e.target.closest('.product-tile')
+  if(!card||reduced.matches||(e.relatedTarget instanceof Node&&card.contains(e.relatedTarget)))return
+  const idx=keys.indexOf(card.dataset.shape)
+  if(idx>=0){manual=true;automatic=false;sync();choose(idx)}
+ }
+ for(const event of ['pointerover','pointerdown','focusin'])listen(hero.parentElement,event,follow)
+ listen(document,'visibilitychange',sync)
+ listen(reduced,'change',()=>{automatic=!manual&&!reduced.matches;sync()})
+ const observer=new IntersectionObserver(entries=>{visible=entries.at(-1).isIntersecting;sync()})
+ observer.observe(hero)
+ dispose=()=>{alive=false;cancel();observer.disconnect();ctrl.abort()}
+ choose(0)
+}
 function mount(host,keys,{story=false,change=()=>{}}={}){
  stop()
+ if(host.closest('.hero'))return mountHero(host,keys,change)
  const full=host.closest('.sp-shell'),home=full.classList.contains('hero'),root=document.createElement('div'),tools=document.createElement('div')
  const mobile=matchMedia('(max-width:740px)')
  root.className='sp-field';tools.className='sp-keys';tools.dir='ltr'
@@ -291,16 +397,6 @@ function mount(host,keys,{story=false,change=()=>{}}={}){
   oldScroll=scrollY;choose(i)
  }
  const prev=()=>step((selected-1+keys.length)%keys.length),next=()=>step((selected+1)%keys.length)
- if(home){
-  const landing=full.parentElement
-  const follow=e=>{
-   const card=e.target.closest('.product-tile')
-   if(!card||pause||(e.relatedTarget instanceof Node && card.contains(e.relatedTarget)))return
-   const slug=(card.hash||card.pathname).split('/').pop().split('?')[0],idx=keys.indexOf(slug)
-   if(idx>=0){manual=true;automatic=false;sync();choose(idx)}
-  }
-  on(landing,'pointerover',follow);on(landing,'focusin',follow);on(landing,'pointerdown',follow)
- }
  if(!home&&keys.length>1)button('‹','شکل قبلی',prev)
  const label=document.createElement('bdi');if(!home)tools.append(label)
  if(!home&&keys.length>1)button('›','شکل بعدی',next)

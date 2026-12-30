@@ -209,3 +209,14 @@
  .landing .hero.compact.sp-shell:not(.has-particles) .app-stack{top:14px;max-width:145px}
  .landing .hero.compact.sp-shell .hero-copy>.quicklinks a:focus-visible{outline:2px solid #422668;outline-offset:-3px}
 }
+/* The home logo is a non-interactive, high-density silhouette. */
+.landing .hero.sp-shell .sp-field{pointer-events:none;cursor:default}
+.landing .hero.compact.sp-shell.has-particles .hero-copy>.quicklinks{width:100%}
+.landing .hero.compact.sp-shell .sp-cloud{--tile:clamp(130px,13vw,188px)}
+.landing .hero.sp-shell .sp-field canvas{filter:none}
+.landing .hero.compact.sp-shell:not(.clay){transition:--tone .62s ease}
+@media(max-width:740px){
+ .landing .hero.compact.sp-shell .sp-cloud{--tile:clamp(54px,16.5vw,82px)}
+ .landing .hero.compact.sp-shell .sp-cloud:before{transform:translateX(-126%) rotate(-15deg)}
+ .landing .hero.compact.sp-shell .sp-cloud:after{transform:translateX(28%) translateY(-12%) rotate(13deg)}
+}

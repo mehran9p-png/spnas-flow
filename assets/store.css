@@ -719,3 +719,42 @@ body:has(.landing) .catrail{display:none}
  .wrap,.main{width:100%;max-width:none;padding:0}
  .split,.product-layout{display:block}
 }
+
+/* Featured shelf, scoped to the home page. */
+.service-art.apple-music{--halo:#ff87ad;--base:#5f1c42}
+.service-art.youtube-premium{--halo:#ec6456;--base:#541933}
+.service-art.roblox{--halo:#999ffb;--base:#313450}
+.service-art.spotify{--halo:#3dba76;--base:#133c35}
+.service-art.surfshark{--halo:#35c6bf;--base:#0f464e}
+.service-art.windscribe{--halo:#479def;--base:#152f62}
+.inquiry{color:var(--brand)}
+.shelf .offer-band{border-radius:30px;padding:20px 22px 22px}
+.shelf .section-title{align-items:center;margin-bottom:16px}
+.shelf .pick-tabs{align-items:center;padding:4px;border-radius:24px;background:#13092763;gap:3px}
+.shelf .pick-tabs .pick{border-radius:22px;min-height:36px}
+.shelf .offer-strip{grid-auto-columns:calc((100% - 42px)/4);overscroll-behavior-inline:contain;scroll-snap-type:x mandatory}
+.shelf .product-tile{border-radius:21px;min-width:0}
+.shelf .cardimage{border-radius:20px 20px 13px 13px;overflow:hidden}
+.shelf .cardinfo{display:grid;align-content:start;gap:4px}
+.shelf .cardinfo h3{white-space:normal;overflow:visible;line-height:1.65;overflow-wrap:anywhere}
+.offer-strip.dragging{scroll-snap-type:none;scroll-behavior:auto;user-select:none}
+.offer-strip.dragging,.offer-strip.dragging a{cursor:grabbing}
+@media(max-width:1050px){
+ .shelf .offer-band .offer-strip{grid-auto-columns:calc((100% - 28px)/3)}
+}
+@media(max-width:740px){
+ .shelf .offer-band{border-radius:23px;padding:12px}
+ .shelf .section-title{gap:10px;margin-bottom:12px}
+ .shelf .pick-tabs{grid-template-columns:auto 1fr 1fr auto;gap:2px;padding:3px}
+ .shelf .pick-tabs .pick{min-height:35px;font-size:clamp(10px,3vw,13px);padding-inline:6px;white-space:nowrap}
+ .shelf .offer-band .offer-strip{gap:10px;grid-auto-columns:calc((100% - 10px)/2)}
+ .shelf .product-tile{border-radius:17px}
+ .shelf .cardimage{border-radius:16px 16px 10px 10px}
+ .shelf .cardinfo h3{font-size:13px}
+ .shelf .purpose{font-size:11px;white-space:normal}
+ .shelf .marked-price{flex-wrap:wrap}
+ .shelf .cardfoot{margin-inline:9px}
+ .shelf .slide.button{width:32px;min-height:32px}
+ .shelf .cardfoot .i{flex-shrink:0}
+}
+@media(max-width:360px){.shelf .pick-tabs .pick{padding-inline:2px}}
