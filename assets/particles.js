@@ -5,8 +5,8 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const low=matchMedia('(max-width:740px), (pointer:coarse)').matches
 
 const tau=Math.PI*2
-const titles={roblox:'Roblox',youtube:'YouTube',spnas:'SPNAS',chatgpt:'ChatGPT',gemini:'Gemini',claude:'Claude',perplexity:'Perplexity',music:'موسیقی',gift:'کارت هدیه',developer:'توسعه',learning:'یادگیری',design:'طراحی',team:'کار تیمی',office:'ابزار اداری',security:'امنیت',premium:'اشتراک',sale:'تخفیف‌ها',best:'پرفروش‌ها',blog:'مجله',console:'بازی کنسول',mobile:'بازی موبایل',pc:'بازی کامپیوتر',xbox:'Xbox'}
-const inks={spnas:'#d4acff',chatgpt:'#73f7d1',gemini:'#97acff',claude:'#ffab7b',perplexity:'#72e5fa',roblox:'#a4beff',youtube:'#ff8094',music:'#ff92ca',gift:'#fdbbd7',developer:'#84cfff',learning:'#ffcd83',design:'#f997c2',team:'#7adfcf',security:'#96eadf',sale:'#ffa493',office:'#8fd0ff',premium:'#ffd166',console:'#a4beff',mobile:'#ff92ca',pc:'#84cfff',xbox:'#7adfcf'}
+const titles={roblox:'Roblox',youtube:'YouTube',spnas:'SPNAS',chatgpt:'ChatGPT',gemini:'Gemini',claude:'Claude',perplexity:'Perplexity',music:'موسیقی',gift:'کارت هدیه',developer:'توسعه',learning:'یادگیری',design:'طراحی',team:'کار تیمی',office:'ابزار اداری',security:'امنیت',premium:'اشتراک',sale:'تخفیف‌ها',best:'پرفروش‌ها',blog:'مجله'}
+const inks={spnas:'#d4acff',chatgpt:'#73f7d1',gemini:'#97acff',claude:'#ffab7b',perplexity:'#72e5fa',roblox:'#a4beff',youtube:'#ff8094',music:'#ff92ca',gift:'#fdbbd7',developer:'#84cfff',learning:'#ffcd83',design:'#f997c2',team:'#7adfcf',security:'#96eadf',sale:'#ffa493'}
 const logos={chatgpt:'openai',gemini:'gemini-color',claude:'claude-color',perplexity:'perplexity-color'}
 const paths={
 spnas:'M85 8H34L6 36l20 20h33L48 67H11L0 87H57L89 55 69 36H37l9-10h29z M99 80a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
@@ -20,11 +20,7 @@ team:'M50 9a15 15 0 1 0 .1 0M17 25a10 10 0 1 0 .1 0M83 25a10 10 0 1 0 .1 0M24 84
 premium:'M3 23L28 42 50 8 72 42 97 23 85 77H15Z M16 83H84V92H16Z',
 best:'M50 3L65 34 99 39 74 63 80 96 50 79 20 96 26 63 1 39 35 34Z',
 sale:'M16 82L78 8 87 17 25 91Z M23 9a16 16 0 1 0 .1 0M77 58a16 16 0 1 0 .1 0',
-blog:'M4 16Q25 9 47 22V89Q23 77 4 84Z M96 16Q75 9 53 22V89Q77 77 96 84Z',
-console:'M28 30H72Q94 30 98 56L100 72Q99 86 84 84L68 70H32L16 84Q1 86 0 72L2 56Q6 30 28 30Z M24 44H32V36H40V44H48V52H40V60H32V52H24Z M68 42a6 6 0 1 0 .1 0M82 56a6 6 0 1 0 .1 0',
-mobile:'M32 2H68Q76 2 76 10V90Q76 98 68 98H32Q24 98 24 90V10Q24 2 32 2Z M42 8H58V14H42Z M44 86H56V92H44Z',
-pc:'M6 8H94V68H6Z M14 16V60H86V16Z M42 76H58V86H74V94H26V86H42Z',
-xbox:'M50 2a48 48 0 1 0 .1 0M50 14a36 36 0 1 1-.1 0M28 30L50 50 72 30 80 38 58 58 80 78 72 86 50 66 28 86 20 78 42 58 20 38Z'
+blog:'M4 16Q25 9 47 22V89Q23 77 4 84Z M96 16Q75 9 53 22V89Q77 77 96 84Z'
 }
 const cache=new Map()
 function random(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}
@@ -297,20 +293,17 @@ function mount(host,keys,{story=false,change=()=>{}}={}){
  const prev=()=>step((selected-1+keys.length)%keys.length),next=()=>step((selected+1)%keys.length)
  if(home){
   const landing=full.parentElement
-  const slugShapes={'office-tools':'office','design-kit':'design','learning-pass':'learning','api-tools':'developer','digital-card':'gift','team-setup':'team','digital-pass':'premium','security-kit':'security','console-credit':'console','mobile-game':'mobile','pc-game':'pc','xbox-pass':'xbox'}
   const follow=e=>{
    const card=e.target.closest('.product-tile')
-   if(!card||pause)return
-   if(e.type==='pointerover'&&card.contains(e.relatedTarget))return
-   const slug=(card.hash||card.pathname).split('/').pop().split('?')[0]
-   const idx=keys.indexOf(card.dataset.shape||slugShapes[slug]||slug)
+   if(!card||pause||(e.relatedTarget instanceof Node && card.contains(e.relatedTarget)))return
+   const slug=(card.hash||card.pathname).split('/').pop().split('?')[0],idx=keys.indexOf(slug)
    if(idx>=0){manual=true;automatic=false;sync();choose(idx)}
   }
   on(landing,'pointerover',follow);on(landing,'focusin',follow);on(landing,'pointerdown',follow)
  }
- if(keys.length>1)button('‹','شکل قبلی',prev)
- const label=document.createElement('bdi');tools.append(label)
- if(keys.length>1)button('›','شکل بعدی',next)
+ if(!home&&keys.length>1)button('‹','شکل قبلی',prev)
+ const label=document.createElement('bdi');if(!home)tools.append(label)
+ if(!home&&keys.length>1)button('›','شکل بعدی',next)
  const playBtn=button('','توقف حرکت',()=>{pause=!pause;automatic=!pause&&keys.length>1;deadline=clock+3.6;sync();play()})
  function sync(){
   playBtn.hidden=reduced.matches
@@ -318,7 +311,7 @@ function mount(host,keys,{story=false,change=()=>{}}={}){
   playBtn.title=state;playBtn.setAttribute('aria-label',state);playBtn.textContent=pause?'▶':'Ⅱ'
   if(autoBtn){autoBtn.hidden=reduced.matches;autoBtn.setAttribute('aria-pressed',String(automatic));autoBtn.textContent=automatic?'خودکار •':'خودکار'}
  }
- const autoBtn=keys.length>1?button('خودکار','پخش خودکار شکل‌ها',()=>{automatic=!automatic;pause=false;deadline=clock+.12;sync();play()}):null
+ const autoBtn=!home&&keys.length>1?button('خودکار','پخش خودکار شکل‌ها',()=>{automatic=!automatic;pause=false;deadline=clock+.12;sync();play()}):null
  if(autoBtn)autoBtn.className='autoK'
 
  sync()
@@ -362,7 +355,7 @@ function mount(host,keys,{story=false,change=()=>{}}={}){
   if(document.hidden||!visible){cancelAnimationFrame(frame);frame=0}
   else play()
  }
- on(reduced,'change',()=>{pause=reduced.matches;automatic=false;sync();play()})
+ on(reduced,'change',()=>{pause=reduced.matches;automatic=home&&!pause;sync();play()})
  on(canvas,'webglcontextlost',()=>{broken=true;gpu=surface();mount(host,keys,{story,change})})
  const ro=new ResizeObserver(resize);ro.observe(root)
  const io=new IntersectionObserver(v=>{visible=v[v.length-1].isIntersecting;resume()});io.observe(root)
@@ -371,7 +364,7 @@ function mount(host,keys,{story=false,change=()=>{}}={}){
   const dt=Math.min(.12,(ms-last)/1000)
   if(!pause&&dt<(low?.029:.014)){play();return}
   last=ms;if(!pause)clock+=dt
-  if(automatic&&!pause&&!hover&&clock>deadline&&ready===selected&&!(home&&full.querySelector('.sp-actions:is(:focus-within,:hover)'))){deadline=clock+6;step((selected+1)%keys.length,false)}
+  if(automatic&&!pause&&!hover&&clock>deadline&&ready===selected&&!(home&&full.querySelector('.shop-search:focus-within'))){deadline=clock+6;step((selected+1)%keys.length,false)}
   const elapsed=pause?3:(ms-start)/1000
   const phase=clamp(elapsed/1.22)
   const progress=easing(phase),turn=Math.sin(PI*progress)
@@ -386,10 +379,10 @@ function mount(host,keys,{story=false,change=()=>{}}={}){
   const yaw=(key==='music'?.52:key==='gift'?-.34:-.18)+Math.sin(t*.86)*.245+turn*.23+smooth*.92+(pause?0:dx*.94)
   const pitch=.04+Math.cos(t*.68)*.12+(pause?0:dy*.66)
   const roll=(key==='roblox'?-.245:key==='gift'?.22:key==='music'?-.18:0)+.036*Math.sin(t*.65)+turn*.21
-  const zoom=(.88)*(1+Math.abs(smooth)*.24+-turn*.09)
+  const zoom=(home ? .79 : .88)*(1+Math.abs(smooth)*.24+-turn*.09)
   const grid=project(model,key,yaw,pitch,roll,zoom,t,0)
   const area=Math.min(w*.93,h),scale=area/size
-  const color=full.classList.contains('clay')?'#ffd89d':inks[key]||'#c6a6ff'
+  const color=home?'#281047':full.classList.contains('clay')?'#ffd89d':inks[key]||'#c6a6ff'
   for(let j=0;j<3;j++){let v=parseInt(color.slice(1+j*2,3+j*2),16)/255;tint[j]+=(v-tint[j])*(pause?1:ease)}
   const radius=area*.184,shock=(clock-pulse)*1.24
   let n=0
@@ -405,6 +398,7 @@ function mount(host,keys,{story=false,change=()=>{}}={}){
     const blend=f*f*(3-2*f),arc=4*blend*(1-blend)
     L=old+(now-old)*blend
     const crest=Math.sin(7*X+phase*4+q*.4)
+    if(home){xx+=u*area*arc*.42;yy+=v*area*arc*.42}
     xx+=area*arc*(.105+.022*u+.032*Math.cos(Y*6))
     yy+=area*arc*(.122*crest-.59*Y+.047*v)
     energy=arc;L*=1+.34*arc
@@ -431,7 +425,7 @@ function mount(host,keys,{story=false,change=()=>{}}={}){
    }
    const j=n*3
    data[j]=xx;data[j+1]=yy;data[j+2]=(.29+L*.97+z*.07)*(1-.24*clamp(energy))
-   light[n++]=clamp(.16+L*.99+energy*.07)
+   light[n++]=home?clamp(.32+L*.47+energy*.12,0,.69):clamp(.16+L*.99+energy*.07)
   }
   // Diffuse field outside the sculpture. Bright motes follow elliptical paths.
   for(let i=0;i<(low?170:460)&&n<count;i++){
