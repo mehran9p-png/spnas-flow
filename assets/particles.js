@@ -28,10 +28,11 @@ blog:'M4 16Q25 9 47 22V89Q23 77 4 84Z M96 16Q75 9 53 22V89Q77 77 96 84Z'
 const cache=new Map()
 function random(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}
 
-const T=window.THREE, PI=Math.PI, clamp=(x,l=0,h=1)=>Math.max(l,Math.min(x,h)), easing=x=>(x=clamp(x),x*x*(3-2*x))
-const size=low?132:208, count=size*size, samples=size*size
+const PI=Math.PI, clamp=(x,l=0,h=1)=>Math.max(l,Math.min(x,h)), easing=x=>(x=clamp(x),x*x*(3-2*x))
+const size=low?108:184, count=size*size, samples=size*size
 // Indexed surfaces, with normals and independent rigid groups for the masonry.
 function build(key){
+ const T=window.THREE
  const pieces=[], rng=random(842)
  function put(geo,x,y,z,tone=1,rx=0,ry=0,rz=0,group=0){
   geo.rotateX(rx);geo.rotateY(ry);geo.rotateZ(rz);geo.translate(x,y,z)
@@ -113,7 +114,7 @@ async function relief(key){
  const side=300,c=document.createElement('canvas');c.width=c.height=side
  const ctx=c.getContext('2d',{willReadFrequently:true})
  if(logos[key]){
-  const img=new Image(),src='assets/brands/'+logos[key]+'.svg'
+  const img=new Image(),src=assetPath('assets/brands/'+logos[key]+'.svg')
   img.src=src
   try{await img.decode();ctx.drawImage(img,8,8,284,284)}catch{return relief('spnas')}
  }else{
@@ -239,47 +240,51 @@ function surface(){
 let gpu,broken=false,dispose=()=>{}
 function stop(){dispose();dispose=()=>{}}
 // Sample the actual silhouette once. Only animate during a transition.
+let pinned=null
 function mountHero(host,keys,change){
  const hero=host.closest('.hero'), field=document.createElement('div')
  field.className='sp-field'
  const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d')
  canvas.setAttribute('aria-hidden','true')
  field.append(canvas);host.replaceChildren(field);host.dataset.engine='canvas'
- const side=low?192:384, density=low?112:168, total=density*density
+ const side=low?192:384, density=low?72:132, total=density*density
  canvas.width=canvas.height=side
  const models=new Map(), seed=random(5543)
  const offsets=Float32Array.from({length:total*2},()=>seed()-.5)
  function load(key){
   if(models.has(key))return models.get(key)
   const image=new Image()
-  image.src='assets/brands/'+logos[key]+'.svg'
+  image.src=assetPath('assets/brands/'+logos[key]+'.svg')
   const promise=image.decode().then(()=>{
    const stamp=document.createElement('canvas')
    stamp.width=stamp.height=side
    const c=stamp.getContext('2d',{willReadFrequently:true})
-   const width=side*.78
+   const width=side*.92
    c.drawImage(image,(side-width)/2,(side-width)/2,width,width)
    c.globalCompositeOperation='source-in'
-   c.fillStyle='#281341';c.fillRect(0,0,side,side)
+   c.fillStyle=inks[key];c.fillRect(0,0,side,side)
    const data=c.getImageData(0,0,side,side),points=[]
    for(let y=0;y<side;y++)for(let x=0;x<side;x++){
     const i=(y*side+x)*4
     if(!data.data[i+3])continue
-    data.data[i+3]*=.84+seed()*.16
+    data.data[i+3]*=seed()<.09?.12:.72+seed()*.28
     if(data.data[i+3]>120)points.push(y*side+x)
    }
    c.putImageData(data,0,0)
    const cloud=new Uint32Array(total)
    for(let i=0;i<total;i++)cloud[i]=points[Math.floor(i*points.length/total)]
-   return {stamp,cloud}
+   return {stamp,cloud,rgb:inks[key].slice(1).match(/../g).map(v=>parseInt(v,16))}
   })
   models.set(key,promise)
   return promise
  }
- const ctrl=new AbortController(), listen=(el,event,fn)=>el.addEventListener(event,fn,{signal:ctrl.signal,passive:true})
- let selected=-1,manual=false,automatic=!reduced.matches,alive=true,visible=false
- let current,next,serial=0,frame=0,timer=0,start=0,due=0,pausedAt=0
- const running=()=>alive&&visible&&!document.hidden
+ const ctrl=new AbortController(), listen=(el,event,fn,opts={})=>el.addEventListener(event,fn,{signal:ctrl.signal,passive:true,...opts})
+ let selected=-1,typing=false,alive=true,visible=false
+ const search=hero.querySelector('.shop-search input')
+ listen(search,'focus',()=>{typing=true;sync()})
+ listen(search,'blur',()=>{typing=false;sync()})
+ let current,next,lastPaint=0,serial=0,frame=0,timer=0,start=0,due=0,pausedAt=0
+ const running=()=>alive&&visible&&!document.hidden&&(!current||!typing)
  function cancel(){clearTimeout(timer);cancelAnimationFrame(frame);timer=frame=0}
  function sync(){
   cancel()
@@ -289,11 +294,13 @@ function mountHero(host,keys,change){
    start+=delay;due+=delay;pausedAt=0
   }
   if(next)frame=requestAnimationFrame(draw)
-  else if(current&&automatic&&!manual&&!reduced.matches)timer=setTimeout(()=>choose((selected+1)%keys.length),Math.max(0,due-performance.now()))
+  else if(!pinned&&current&&!reduced.matches)timer=setTimeout(()=>choose((selected+1)%keys.length),Math.max(0,due-performance.now()))
  }
  function draw(now){
   frame=0
   if(!running()||!next)return
+  if(low&&current&&now-lastPaint<30){frame=requestAnimationFrame(draw);return}
+  lastPaint=now
   const t=current&&!reduced.matches?clamp((now-start)/900):1
   ctx.clearRect(0,0,side,side)
   if(t>=1){
@@ -302,7 +309,7 @@ function mountHero(host,keys,change){
   }
   const u=easing(t), spread=Math.sin(Math.PI*u), dot=side/density*1.08
   ctx.globalAlpha=Math.max(0,1-t*5);ctx.drawImage(current.stamp,0,0)
-  ctx.globalAlpha=.88*Math.min(1,t*6,(1-t)*6);ctx.fillStyle='#2b1348'
+  ctx.globalAlpha=.88*Math.min(1,t*6,(1-t)*6);ctx.fillStyle='rgb('+next.rgb.map((v,i)=>Math.round(current.rgb[i]*(1-u)+v*u)).join(',')+')'
   for(let i=0;i<total;i++){
    const a=current.cloud[i],b=next.cloud[i]
    const x=(a%side)*(1-u)+(b%side)*u+spread*side*.44*offsets[2*i]
@@ -315,30 +322,42 @@ function mountHero(host,keys,change){
  async function choose(i){
   if(i===selected)return
   const ticket=++serial,key=keys[i]
-  selected=i;cancel();delete host.dataset.settled
+  selected=i;cancel();next=null;delete host.dataset.settled
   host.dataset.form=key;hero.style.setProperty('--tone',inks[key]);change(i,key)
   try{
    const model=await load(key)
    if(!alive||ticket!==serial)return
    next=model;start=performance.now();due=start+4500
-   if(!running())pausedAt=start
+   pausedAt=running()?0:start
    sync()
-   if(!manual)load(keys[(i+1)%keys.length]).catch(()=>{})
-  }catch{if(alive&&ticket===serial){next=null;due=performance.now()+4500;sync()}}
+   if(!reduced.matches)load(keys[(i+1)%keys.length]).catch(()=>{})
+  }catch{
+   if(!alive||ticket!==serial)return
+   if(!current){
+    const mark=new Path2D(paths.spnas)
+    ctx.save();ctx.scale(side/118,side/118);ctx.translate(9,14);ctx.fillStyle='#281341';ctx.fill(mark);ctx.restore()
+    current={rgb:[190,170,242],stamp:canvas,cloud:new Uint32Array(total).fill(Math.floor(side*side/2))}
+   }
+   next=null;due=performance.now()+4500;sync()
+  }
  }
  function follow(e){
   const card=e.target.closest('.product-tile')
   if(!card||reduced.matches||(e.relatedTarget instanceof Node&&card.contains(e.relatedTarget)))return
   const idx=keys.indexOf(card.dataset.shape)
-  if(idx>=0){manual=true;automatic=false;sync();choose(idx)}
+  if(idx>=0){pinned=keys[idx];clearTimeout(timer);choose(idx)}
  }
  for(const event of ['pointerover','pointerdown','focusin'])listen(hero.parentElement,event,follow)
+ // Touching the artwork selects it. Text and price remain direct links.
+ listen(hero.parentElement,'click',e=>{
+  if(e.pointerType==='touch'&&e.target.closest('.product-tile .cardimage'))e.preventDefault()
+ },{passive:false})
  listen(document,'visibilitychange',sync)
- listen(reduced,'change',()=>{automatic=!manual&&!reduced.matches;sync()})
+ listen(reduced,'change',sync)
  const observer=new IntersectionObserver(entries=>{visible=entries.at(-1).isIntersecting;sync()})
  observer.observe(hero)
  dispose=()=>{alive=false;cancel();observer.disconnect();ctrl.abort()}
- choose(0)
+ choose(Math.max(0,keys.indexOf(pinned)))
 }
 function mount(host,keys,{story=false,change=()=>{}}={}){
  stop()
@@ -356,7 +375,7 @@ function mount(host,keys,{story=false,change=()=>{}}={}){
  for(let i=0;i<seed.length;i++)seed[i]=rng()-.5
  let w,h,d,alive=true,visible=true,frame=0,last=0,clock=0,selected=-1,ready=-1,model,key,serial=0,start=0
  let active=false,hover=false,x=0,y=0,dx=0,dy=0,prevX=0,prevY=0,pulse=-5,px=0,py=0
- let pause=reduced.matches,automatic=home&&!pause,deadline=6,manual=false,oldScroll=scrollY,travel=0,smooth=0
+ let pause=reduced.matches,automatic=keys.length>1&&!pause,deadline=6,oldScroll=scrollY,travel=0,smooth=0
  const history=[],tint=[.9,.84,1]
  const button=(txt,title,fn)=>{
   const b=document.createElement('button');b.type='button';b.textContent=txt;b.title=title;b.setAttribute('aria-label',title);b.onclick=fn;tools.append(b);return b
@@ -388,7 +407,7 @@ function mount(host,keys,{story=false,change=()=>{}}={}){
   })
  }
  function step(i,touch=true){
-  if(touch){manual=true;automatic=false;sync()}
+  if(touch)deadline=clock+6
   if(story){
    const el=full.parentElement
    const pos=el.getBoundingClientRect().top+scrollY-12+(el.offsetHeight-full.offsetHeight)*i/(keys.length-1)
@@ -400,17 +419,6 @@ function mount(host,keys,{story=false,change=()=>{}}={}){
  if(!home&&keys.length>1)button('‹','شکل قبلی',prev)
  const label=document.createElement('bdi');if(!home)tools.append(label)
  if(!home&&keys.length>1)button('›','شکل بعدی',next)
- const playBtn=button('','توقف حرکت',()=>{pause=!pause;automatic=!pause&&keys.length>1;deadline=clock+3.6;sync();play()})
- function sync(){
-  playBtn.hidden=reduced.matches
-  const state=pause?'ادامه حرکت':'توقف حرکت'
-  playBtn.title=state;playBtn.setAttribute('aria-label',state);playBtn.textContent=pause?'▶':'Ⅱ'
-  if(autoBtn){autoBtn.hidden=reduced.matches;autoBtn.setAttribute('aria-pressed',String(automatic));autoBtn.textContent=automatic?'خودکار •':'خودکار'}
- }
- const autoBtn=!home&&keys.length>1?button('خودکار','پخش خودکار شکل‌ها',()=>{automatic=!automatic;pause=false;deadline=clock+.12;sync();play()}):null
- if(autoBtn)autoBtn.className='autoK'
-
- sync()
  function resize(){
   w=root.clientWidth;h=root.clientHeight;if(!w||!h)return
   d=Math.min(2,Math.max(devicePixelRatio,w<720?1.55:1.12));gpu.resize(w,h,d);play()
@@ -423,7 +431,7 @@ function mount(host,keys,{story=false,change=()=>{}}={}){
    const pos=Math.round(n)
    travel=n-pos
    full.style.setProperty('--read',((n+1)*100/keys.length)+'%')
-   if(pos!==selected){automatic=false;sync();choose(pos)}
+   if(pos!==selected){deadline=clock+6;choose(pos)}
   }else if(!pause){
    const top=full.getBoundingClientRect().top
    travel=clamp((95-top)/Math.max(150,full.offsetHeight))*.58
@@ -451,7 +459,7 @@ function mount(host,keys,{story=false,change=()=>{}}={}){
   if(document.hidden||!visible){cancelAnimationFrame(frame);frame=0}
   else play()
  }
- on(reduced,'change',()=>{pause=reduced.matches;automatic=home&&!pause;sync();play()})
+ on(reduced,'change',()=>{pause=reduced.matches;automatic=keys.length>1&&!pause;play()})
  on(canvas,'webglcontextlost',()=>{broken=true;gpu=surface();mount(host,keys,{story,change})})
  const ro=new ResizeObserver(resize);ro.observe(root)
  const io=new IntersectionObserver(v=>{visible=v[v.length-1].isIntersecting;resume()});io.observe(root)
@@ -460,7 +468,11 @@ function mount(host,keys,{story=false,change=()=>{}}={}){
   const dt=Math.min(.12,(ms-last)/1000)
   if(!pause&&dt<(low?.029:.014)){play();return}
   last=ms;if(!pause)clock+=dt
-  if(automatic&&!pause&&!hover&&clock>deadline&&ready===selected&&!(home&&full.querySelector('.shop-search:focus-within'))){deadline=clock+6;step((selected+1)%keys.length,false)}
+  if(automatic&&!pause&&!hover&&clock>deadline&&ready===selected&&!document.querySelector('input:focus,textarea:focus,dialog[open]')){
+   deadline=clock+6
+   // Story playback must not scroll the visitor's document.
+   choose((selected+1)%keys.length)
+  }
   const elapsed=pause?3:(ms-start)/1000
   const phase=clamp(elapsed/1.22)
   const progress=easing(phase),turn=Math.sin(PI*progress)
@@ -538,7 +550,5 @@ function mount(host,keys,{story=false,change=()=>{}}={}){
 return {mount,stop,titles}
 })()
 
-if (window.THREE) {
- window.flowReady=true
- window.dispatchEvent(new Event('spnas-flow-ready'))
-}
+window.flowReady=true
+window.dispatchEvent(new Event('spnas-flow-ready'))
