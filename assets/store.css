@@ -683,6 +683,7 @@ body:has(.landing) .catrail{display:none}
  .product-tile:nth-child(3n) .rim:before{animation-delay:-5s}
 }
 
+.hero-menu{display:none}
 /* Flow on phones: reserve only the title's left side for the particle field. */
 @media(max-width:740px){
  .shellhead .headrow{height:58px;min-height:58px;padding-block:0;gap:6px;flex-wrap:nowrap}
@@ -697,13 +698,22 @@ body:has(.landing) .catrail{display:none}
  .landing .hero.compact.sp-shell .sp-cloud{position:absolute;inset:0;display:block;height:auto;padding:0;pointer-events:none}
  .landing .hero.sp-shell .sp-field{position:absolute;left:0;top:3px;width:39%;height:108px;pointer-events:auto}
  .landing .hero.sp-shell .sp-keys{position:absolute;bottom:10px;left:0;right:0;pointer-events:auto;z-index:3}
- .landing .hero.sp-shell .sp-keys button{width:40px;height:40px}
- .landing .hero.sp-shell .sp-keys button.autoK{width:auto}
- .landing .hero.compact.sp-shell .quicklinks{display:flex;flex-wrap:nowrap;justify-content:start;overflow-x:auto;gap:9px;scrollbar-width:none;padding:3px 0}
- .landing .hero.compact.sp-shell .quicklinks a{flex:none;white-space:nowrap;font-size:13px;padding:5px 12px;min-height:40px;border:1px solid #ffffff38;border-radius:25px;background:#ffffff0b;display:flex;align-items:center}
+ .landing .hero.sp-shell .sp-keys button{width:44px;height:44px;border:none;background:transparent}
+ .landing .hero.sp-shell .sp-keys button[aria-label*="حرکت"]{display:flex;align-items:center;justify-content:center}
+ .landing .hero.sp-shell .sp-keys button[hidden]{display:none}
+ .landing .hero.sp-shell .sp-keys button.autoK{width:auto;border-radius:12px}
+ .landing .hero.sp-shell .sp-keys .autoK[aria-pressed=true]{background:#ffffff12;color:var(--tone)}
+ .landing .hero.compact.sp-shell .hero-copy>.quicklinks,.landing .hero .sp-actions>.sp-more{display:none}
  .landing .hero.compact.sp-shell .shop-search input{font-size:16px}
- .landing .hero.sp-shell .sp-actions{margin-top:9px}
- .landing .hero.sp-shell .sp-actions a{min-height:40px;margin:0;font-size:13px}
+ .landing .hero.sp-shell .sp-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;margin-top:0;align-items:start}
+ .landing .hero.sp-shell .sp-actions a,.hero-menu button{min-height:44px;margin:0;font-size:13px;text-align:center;overflow-wrap:anywhere}
+ .landing .hero .hero-menu{display:contents}
+ .hero-menu button{background:transparent;border:0;display:flex;gap:6px;align-items:center;justify-content:center;padding:0 10px;cursor:pointer;color:white}
+ .hero-menu button[aria-expanded=true] .i{transform:rotate(180deg)}
+ .landing .hero .hero-menu .quicklinks{display:none}
+ .landing .hero .hero-menu button[aria-expanded=true]+.quicklinks{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:10px}
+ .landing .hero .hero-menu .quicklinks a{background:#ffffff0b;border:0;padding:4px}
+ .hero-menu .sp-more{grid-column:1/-1}
 }
 @media(max-width:740px){
  .shellhead .mobile-nav:not(.open)+.catrail{display:none}
@@ -713,3 +723,12 @@ body:has(.landing) .catrail{display:none}
 .sp-shell .sp-keys button[aria-label*="حرکت"]{font-size:0}
 .sp-keys button[aria-label="توقف حرکت"]::before{content:"";width:5px;height:13px;border-inline:3px solid currentColor;box-sizing:content-box}
 .sp-keys button[aria-label="ادامه حرکت"]::before{content:"";border-block:7px solid transparent;border-left:11px solid currentColor;margin-left:3px}
+@media print{
+ :root,:root[data-theme]{color-scheme:light;--bg:white;--ink:black;--panel:white;--panel2:white}
+ body,main,main *{background:white!important;color:black!important;box-shadow:none!important;text-shadow:none!important}
+ #shell-head,#shell-foot,.skip,.toastbox,dialog,.sp-cloud,button,.button,.crumb,nav{display:none!important}
+ .stickybox,.dialog-header{position:static}
+ .linecard,.summary-row,tr{break-inside:avoid}
+ .wrap,.main{width:100%;max-width:none;padding:0}
+ .split,.product-layout{display:block}
+}

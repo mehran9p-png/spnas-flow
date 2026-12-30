@@ -5,8 +5,8 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const low=matchMedia('(max-width:740px), (pointer:coarse)').matches
 
 const tau=Math.PI*2
-const titles={roblox:'Roblox',youtube:'YouTube',spnas:'SPNAS',chatgpt:'ChatGPT',gemini:'Gemini',claude:'Claude',perplexity:'Perplexity',music:'موسیقی',gift:'کارت هدیه',developer:'توسعه',learning:'یادگیری',design:'طراحی',team:'کار تیمی',office:'ابزار اداری',security:'امنیت',premium:'اشتراک',sale:'تخفیف‌ها',best:'پرفروش‌ها',blog:'مجله'}
-const inks={spnas:'#d4acff',chatgpt:'#73f7d1',gemini:'#97acff',claude:'#ffab7b',perplexity:'#72e5fa',roblox:'#a4beff',youtube:'#ff8094',music:'#ff92ca',gift:'#fdbbd7',developer:'#84cfff',learning:'#ffcd83',design:'#f997c2',team:'#7adfcf',security:'#96eadf',sale:'#ffa493',office:'#8fd0ff',premium:'#ffd166'}
+const titles={roblox:'Roblox',youtube:'YouTube',spnas:'SPNAS',chatgpt:'ChatGPT',gemini:'Gemini',claude:'Claude',perplexity:'Perplexity',music:'موسیقی',gift:'کارت هدیه',developer:'توسعه',learning:'یادگیری',design:'طراحی',team:'کار تیمی',office:'ابزار اداری',security:'امنیت',premium:'اشتراک',sale:'تخفیف‌ها',best:'پرفروش‌ها',blog:'مجله',console:'بازی کنسول',mobile:'بازی موبایل',pc:'بازی کامپیوتر',xbox:'Xbox'}
+const inks={spnas:'#d4acff',chatgpt:'#73f7d1',gemini:'#97acff',claude:'#ffab7b',perplexity:'#72e5fa',roblox:'#a4beff',youtube:'#ff8094',music:'#ff92ca',gift:'#fdbbd7',developer:'#84cfff',learning:'#ffcd83',design:'#f997c2',team:'#7adfcf',security:'#96eadf',sale:'#ffa493',office:'#8fd0ff',premium:'#ffd166',console:'#a4beff',mobile:'#ff92ca',pc:'#84cfff',xbox:'#7adfcf'}
 const logos={chatgpt:'openai',gemini:'gemini-color',claude:'claude-color',perplexity:'perplexity-color'}
 const paths={
 spnas:'M85 8H34L6 36l20 20h33L48 67H11L0 87H57L89 55 69 36H37l9-10h29z M99 80a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
@@ -20,7 +20,11 @@ team:'M50 9a15 15 0 1 0 .1 0M17 25a10 10 0 1 0 .1 0M83 25a10 10 0 1 0 .1 0M24 84
 premium:'M3 23L28 42 50 8 72 42 97 23 85 77H15Z M16 83H84V92H16Z',
 best:'M50 3L65 34 99 39 74 63 80 96 50 79 20 96 26 63 1 39 35 34Z',
 sale:'M16 82L78 8 87 17 25 91Z M23 9a16 16 0 1 0 .1 0M77 58a16 16 0 1 0 .1 0',
-blog:'M4 16Q25 9 47 22V89Q23 77 4 84Z M96 16Q75 9 53 22V89Q77 77 96 84Z'
+blog:'M4 16Q25 9 47 22V89Q23 77 4 84Z M96 16Q75 9 53 22V89Q77 77 96 84Z',
+console:'M28 30H72Q94 30 98 56L100 72Q99 86 84 84L68 70H32L16 84Q1 86 0 72L2 56Q6 30 28 30Z M24 44H32V36H40V44H48V52H40V60H32V52H24Z M68 42a6 6 0 1 0 .1 0M82 56a6 6 0 1 0 .1 0',
+mobile:'M32 2H68Q76 2 76 10V90Q76 98 68 98H32Q24 98 24 90V10Q24 2 32 2Z M42 8H58V14H42Z M44 86H56V92H44Z',
+pc:'M6 8H94V68H6Z M14 16V60H86V16Z M42 76H58V86H74V94H26V86H42Z',
+xbox:'M50 2a48 48 0 1 0 .1 0M50 14a36 36 0 1 1-.1 0M28 30L50 50 72 30 80 38 58 58 80 78 72 86 50 66 28 86 20 78 42 58 20 38Z'
 }
 const cache=new Map()
 function random(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}
@@ -293,7 +297,7 @@ function mount(host,keys,{story=false,change=()=>{}}={}){
  const prev=()=>step((selected-1+keys.length)%keys.length),next=()=>step((selected+1)%keys.length)
  if(home){
   const landing=full.parentElement
-  const slugShapes={'office-tools':'office','design-kit':'design','learning-pass':'learning','api-tools':'developer','digital-card':'gift','team-setup':'team','digital-pass':'premium','security-kit':'security'}
+  const slugShapes={'office-tools':'office','design-kit':'design','learning-pass':'learning','api-tools':'developer','digital-card':'gift','team-setup':'team','digital-pass':'premium','security-kit':'security','console-credit':'console','mobile-game':'mobile','pc-game':'pc','xbox-pass':'xbox'}
   const follow=e=>{
    const card=e.target.closest('.product-tile')
    if(!card||pause)return
@@ -367,7 +371,7 @@ function mount(host,keys,{story=false,change=()=>{}}={}){
   const dt=Math.min(.12,(ms-last)/1000)
   if(!pause&&dt<(low?.029:.014)){play();return}
   last=ms;if(!pause)clock+=dt
-  if(automatic&&!pause&&!hover&&clock>deadline&&ready===selected){deadline=clock+6;step((selected+1)%keys.length,false)}
+  if(automatic&&!pause&&!hover&&clock>deadline&&ready===selected&&!(home&&full.querySelector('.sp-actions:is(:focus-within,:hover)'))){deadline=clock+6;step((selected+1)%keys.length,false)}
   const elapsed=pause?3:(ms-start)/1000
   const phase=clamp(elapsed/1.22)
   const progress=easing(phase),turn=Math.sin(PI*progress)
