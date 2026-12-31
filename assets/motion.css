@@ -513,3 +513,110 @@ body .landing .hero.orbit .orbit-links a.group-pill{
  .trust-panel li{font-size:13px;gap:10px}
  .trust-links .button{flex:1 0 128px;padding-inline:5px;font-size:13px}
 }
+
+/* White storefront: retain the shared theme, glass and product rim. */
+:root[data-theme=light]{
+ --bg:#fbfaff;--panel:#fff;--panel2:#f5f0ff;--ink:#241639;--muted:#554564;--brand:#5926ae;--line:#dfd4f5;
+ --pane:#f4efff;--pane-fill:#f2ebffca;--pane-text:#331754;--pane-edge:#cdb5fa
+}
+.landing{--lift:0 5px 17px #6937b412}
+:root[data-theme=light] .landing .hero.orbit{
+ background:radial-gradient(ellipse at 18% 36%,color-mix(in srgb,var(--tone) 42%,transparent),transparent 38%),linear-gradient(116deg,#ba96ff,#e4d3ff 52%,#f6eeff)
+}
+:root[data-theme=light] .landing .hero.orbit .orbit-accent{color:#502096}
+:root[data-theme=light] .landing .shelf .offer-band{background:linear-gradient(130deg,#f1e9ff,#faf7ff);box-shadow:var(--lift)}
+:root[data-theme=light] .landing .shelf .product-tile{background:white;box-shadow:var(--lift);border-color:#dfd2fa}
+:root[data-theme=light] .landing .product-tile .cardimage .service-art{
+ background:radial-gradient(ellipse at 52% 80%,color-mix(in srgb,var(--halo) 77%,white),transparent 67%),linear-gradient(125deg,color-mix(in srgb,var(--halo) 57%,white),#fcf9ff)
+}
+.landing .shelf .product-tile .cardimage{aspect-ratio:2.24}
+.landing .shelf .product-tile .cardinfo{gap:1px;padding-block:7px;line-height:1.5}
+.landing .shelf .product-tile .cardinfo h3{line-height:1.45}
+.landing .shelf .product-tile .cardfoot{padding-block:5px 7px;min-height:48px}
+.landing .shelf .product-tile .cardfoot>span{min-height:0;gap:0}
+:root[data-theme=light] .landing .shelf .cardfoot{border-color:#c29bff}
+:root[data-theme=light] .landing .shelf .cardfoot :is(.money,.inquiry){color:#5823ad}
+.landing .section-title h2:before{content:'';display:inline-block;background:linear-gradient(#ab7dff,#7240df);height:1em;width:5px;vertical-align:middle;margin-left:9px;border-radius:6px}
+.product-comparisons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.compare-product{
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:13px;padding:15px;
+ background:var(--panel);border:1px solid var(--line);border-radius:19px;box-shadow:var(--lift);line-height:1.65
+}
+.compare-product:hover,.landing .read-card:hover{border-color:var(--brand)}
+.compare-product .compare-logo{
+ width:50px;height:50px;background:color-mix(in srgb,var(--halo) 22%,white);border-radius:16px;box-shadow:0 4px 12px color-mix(in srgb,var(--halo) 24%,transparent)
+}
+.compare-product .compare-logo:before{content:none}
+.compare-logo.service-art .service-logo{width:78%;padding:9%;background:white;border-radius:12px;box-shadow:none}
+.compare-copy{display:grid;gap:3px}
+.compare-copy span{color:var(--muted);font-size:13px}
+.compare-value,.compare-value .money{font-size:14px;color:var(--brand)}
+:root[data-theme=light] .compare-value,:root[data-theme=light] .compare-value .money{color:#5823ad}
+@media(max-width:980px){.product-comparisons{grid-template-columns:1fr}}
+@media(max-width:550px){
+ .landing .shelf .product-tile .cardimage{aspect-ratio:2.12}
+ .compare-product{grid-template-columns:46px 1fr;padding:12px;gap:3px 12px;font-size:14px}
+ .compare-product .compare-logo{width:46px;height:46px;grid-row:1/3}
+ .compare-value{grid-column:2;justify-self:end}
+ .product-comparisons{gap:9px}
+}
+:root[data-theme=light] .landing .trust-panel{
+ background:radial-gradient(ellipse at 0% 0%,#d8baff,transparent 44%),linear-gradient(145deg,#f1e5ff,#fff 62%,#f4ecff);
+ border-color:#d5b8fa;box-shadow:var(--lift);color:var(--ink);--pane-text:#451a87;--pane:#faf6ff;--pane-fill:#ffffffc9
+}
+:root[data-theme=light] .trust-panel :is(h2,strong){color:var(--ink)}
+:root[data-theme=light] .trust-panel :is(p,li){color:#48345e;border-color:#7541bc26}
+:root[data-theme=light] .trust-panel li a{color:#502096}
+:root[data-theme=light] .trust-links a.button:not(.primary){border-color:#9870d6!important;color:#451a87!important}
+.landing :is(.step,.assurance a,.trust-panel li,.read-card){--tile-a:#f1e4ff;--tile-b:#cdb0ff;--glyph:#542294}
+.landing :is(.step,.assurance a,.trust-panel li,.read-card):nth-child(2){--tile-a:#e5f6ff;--tile-b:#a4d9ff;--glyph:#154e92}
+.landing :is(.step,.assurance a,.trust-panel li,.read-card):nth-child(3){--tile-a:#dafdf0;--tile-b:#90e7cb;--glyph:#075947}
+.landing :is(.assurance a,.trust-panel li,.read-card):nth-child(4){--tile-a:#ffe9f4;--tile-b:#ffb2d6;--glyph:#912051}
+body .landing :is(.step,.assurance a,.trust-panel li,.guide-symbol) svg.i{
+ width:42px;height:42px;padding:10px;flex:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;border-radius:14px;
+ color:var(--glyph);background:linear-gradient(140deg,var(--tile-a),var(--tile-b));box-shadow:inset 0 1px 1px #ffffffb0
+}
+.landing .assurance a strong{font-size:13px}
+.landing .read-card{position:relative;isolation:isolate;box-shadow:var(--lift);background:var(--panel);line-height:1.8}
+.landing .read-card .rim{opacity:.86}
+.read-card:nth-child(2) .rim:before{animation-delay:-2s}
+.read-card:nth-child(3) .rim:before{animation-delay:-4s}
+.read-card:nth-child(4) .rim:before{animation-delay:-6s}
+.guide-symbol{display:grid;place-items:center;height:88px;border-radius:14px;background:linear-gradient(125deg,var(--tile-a),var(--tile-b))}
+body .landing .guide-symbol svg.i{background:#ffffffba;box-shadow:0 4px 12px #44208315}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .landing .read-card{background:linear-gradient(#ffffff13,transparent),color-mix(in srgb,var(--panel) 78%,transparent);backdrop-filter:blur(16px) saturate(155%);-webkit-backdrop-filter:blur(16px) saturate(155%);box-shadow:inset 0 1px 1px #ffffff75,var(--lift)}
+}
+body :is(.shellhead .iconbtn,.shellhead .button,.landing .button,.landing .chip,.landing .orbit-links a){
+ border-radius:99px!important;min-width:40px;min-height:40px;background:var(--surface)!important;
+ box-shadow:inset 0 1px 1px #ffffff8c,0 4px 11px var(--halo-btn,#6d35b71f)!important
+}
+body .shellhead .iconbtn{--surface:var(--pane);color:var(--pane-text);border:1px solid var(--pane-edge)}
+body .shellhead [aria-expanded=true]{--surface:#decaff;--pane-fill:#decaff;color:#251436}
+:root body .landing :is(.trust-links .primary,.hero.orbit .shop-search button){
+ --surface:#5720bd;--surface-text:white;--shade:#7633df;--halo-btn:#7321ea40;color:white!important;border-color:#ffffff70!important
+}
+body .landing .hero.orbit .orbit-links .group-pill.ai{--pill:#c29aff;--shade:#e4ceff;--halo-btn:#9642ff42}
+body .landing .hero.orbit .orbit-links .group-pill.media{--pill:#ff97c7;--shade:#ffd0e6;--halo-btn:#f33b9342}
+body .landing .hero.orbit .orbit-links .group-pill.games{--pill:#78c8ff;--shade:#c2edff;--halo-btn:#188dde42}
+body .landing .hero.orbit .orbit-links .group-pill.vpn{--pill:#60e1b8;--shade:#bafae3;--halo-btn:#00aa8142}
+body .landing .hero.orbit .orbit-links{padding-block:4px;margin-block:5px -4px}
+body .landing .hero.orbit .orbit-links a.group-pill{border-color:#ffffff85!important}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ :root body :is(.shellhead .iconbtn,.shellhead .button,.landing .button,.landing .chip,.landing .orbit-links a){
+  background:linear-gradient(150deg,color-mix(in srgb,var(--shade,var(--active-fill,var(--pane-fill))) 94%,transparent),color-mix(in srgb,var(--surface) 92%,transparent))!important;
+  backdrop-filter:blur(17px) saturate(155%);-webkit-backdrop-filter:blur(17px) saturate(155%)
+ }
+}
+@media(prefers-reduced-motion:no-preference){
+ body .shellhead .iconbtn{transition:transform .18s ease}
+ body .shellhead .iconbtn:active{transform:scale(.97)}
+}
+@media(prefers-reduced-motion:reduce){
+ body :is(.shellhead,.landing) :is(button,.button,.chip,.iconbtn,.group-pill):active{transform:none!important;transition:none!important}
+ .landing .read-card .rim:before{animation:none!important}
+}
+@media(min-width:741px){body .shellhead .headtools .iconbtn{min-height:42px!important}}
+@media(prefers-reduced-motion:no-preference){
+ body .landing .hero.orbit .orbit-links a.group-pill:active{transform:scale(.97)!important}
+}

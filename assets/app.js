@@ -37,7 +37,7 @@ const info = t => E('div', 'info', t), loading = () => D('div', { class: 'loadin
 const crumbs = (...xs) => D('nav', { class: 'crumb', 'aria-label': 'مسیر صفحه' }, A('خانه', 'home'), xs.map((x, i) => [' / ', Array.isArray(x) ? A(x[0], x[1]) : D('span', { 'aria-current': i === xs.length - 1 ? 'page' : null }, x)]));
 const statuses = { pending_payment: 'در انتظار پرداخت', paid: 'پرداخت شده', processing: 'در حال آماده‌سازی', fulfilled: 'تحویل شده', cancelled: 'لغو شده', open: 'باز', answered: 'پاسخ داده شده', closed: 'بسته', pending: 'در انتظار بررسی', approved: 'تأییدشده', rejected: 'ردشده' };
 const status = x => E('span', 'status ' + (['paid', 'fulfilled', 'approved'].includes(x) ? 'good' : x === 'cancelled' ? 'bad' : 'wait'), statuses[x] || x || '—');
-let db = { settings: { brand: 'SPNAS' }, categories: [], products: [], articles: [], user: null, csrfToken: '' }, cart = [], epoch = 0, timer, theme = 'dark', backTo = 'account', checkoutBusy = false;
+let db = { settings: { brand: 'SPNAS' }, categories: [], products: [], articles: [], user: null, csrfToken: '' }, cart = [], epoch = 0, timer, theme = 'light', backTo = 'account', checkoutBusy = false;
 const MAIN = $('#main'), dlg = $('#dialog');
 dlg.className = 'dialog';
 let cartVolatile=false,storageWarning=false;
@@ -53,8 +53,14 @@ catch {
     return true;
 }
 catch { return false; } };
-theme = readLocal('theme', 'dark') === 'light' ? 'light' : 'dark';
-document.documentElement.dataset.theme = theme;
+function readTheme(){return readLocal('theme','light')==='dark'?'dark':'light'}
+function applyTheme(){
+ document.documentElement.dataset.theme=theme;
+ $('meta[name=color-scheme]').content=theme;
+ $('meta[name=theme-color]').content=theme==='light'?'#fbfaff':'#14131c';
+}
+theme=readTheme();
+applyTheme();
 function cleanCart(items) {
     if (!Array.isArray(items)) return [];
     const amounts = new Map();
@@ -97,7 +103,7 @@ function updateThemeIcons(){
   button.setAttribute('aria-label',theme==='light'?'فعال کردن حالت تیره':'فعال کردن حالت روشن');
  }
 }
-function toggleTheme() { theme = theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = theme; updateThemeIcons(); if(!saveLocal('theme', theme))return toast('پوسته فقط تا بازخوانی صفحه تغییر کرد.'); toast(theme === 'light' ? 'حالت روشن فعال شد' : 'حالت تیره فعال شد'); }
+function toggleTheme() { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(); updateThemeIcons(); if(!saveLocal('theme', theme))return toast('پوسته فقط تا بازخوانی صفحه تغییر کرد.'); toast(theme === 'light' ? 'حالت روشن فعال شد' : 'حالت تیره فعال شد'); }
 
 /* Persistent store header, navigation and footer */
 function telegramLink(){
@@ -327,19 +333,19 @@ function collectionPage(kind) {
 }
 function buyingSteps(){
  const steps=[
-   ['grid','انتخاب بسته','قیمت و شرایط بسته‌ها را مقایسه کنید.'],
-   ['bag','ثبت و پرداخت','سبد را بررسی کنید و مبلغ سفارش را بپردازید.'],
-   ['box','پیگیری تحویل','وضعیت و اطلاعات تحویل را در سفارش‌های من ببینید.']
+   ['selectPlan','انتخاب بسته','قیمت و شرایط بسته‌ها را مقایسه کنید.'],
+   ['bankCard','ثبت و پرداخت','سبد را بررسی کنید و مبلغ سفارش را بپردازید.'],
+   ['parcel','پیگیری تحویل','وضعیت و اطلاعات تحویل را در سفارش‌های من ببینید.']
  ];
  return E('section','section',sect('چطور خرید کنم؟'),E('ol','steps',steps.map(([icon,title,desc],i)=>
    E('li','step',I(icon),D('div',{},D('strong',{},fmt(i+1)+' · '+title),hint(desc))))));
 }
 function serviceGuide() {
     return E('div','assurance',[
-        ['lock','حریم خصوصی','رمز و کد ورودت را نفرست','faq'],
-        ['box','پیگیری خرید','از ثبت تا تحویل','orders'],
-        ['ticket','پشتیبانی','گفت‌وگو با فروشگاه','tickets'],
-        ['note','بازگشت وجه','بررسی شرایط هر بسته','terms']
+        ['privacy','حریم خصوصی','رمز و کد ورودت را نفرست','faq'],
+        ['parcel','پیگیری خرید','از ثبت تا تحویل','orders'],
+        ['headset','پشتیبانی','گفت‌وگو با فروشگاه','tickets'],
+        ['refund','بازگشت وجه','بررسی شرایط هر بسته','terms']
     ].map(([ic,title,desc,url])=>A([I(ic),D('div',{},D('strong',{},title),D('small',{},desc))],url)));
 }
 function monthlyCost(v){
@@ -404,6 +410,13 @@ function showcase(products, title, action) {
     return E('section','offer-band',sect(title, null, E('div','wraprow',action,prev,next)),strip);
 }
 Object.assign(paths,{
+    selectPlan:'M4 4h16v16H4zM8 12l3 3 5-6',
+    bankCard:'M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM2 9h20M6 15h4',
+    parcel:'M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5v4',
+    privacy:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2',
+    headset:'M3 14v-2a9 9 0 0 1 18 0v5q0 4-5 4h-3M3 12h4v6H5q-2 0-2-2zm18 0h-4v6h3',
+    refund:'M9 4L3 10l6 6M3 10h12a6 6 0 0 1 0 12h-3',
+    codeGuide:'M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
     refreshPlan:'M3 11a9 9 0 0 1 16-5l2 3m0-6v6h-6M21 13a9 9 0 0 1-16 5l-2-3m0 6v-6h6',
     paperPlane:'M2 10L22 2l-6 20-5-8-9-4zm9 4L22 2',
     play:'M5 3l15 9-15 9z',
@@ -424,24 +437,25 @@ function groupName(p){return realGroups.find(g=>g[3].includes(p.slug))?.[1]||cat
 function comparison(items){
  const rows=items.map(p=>{
   const v=startingPlan(p);
-  return D('tr',{},D('th',{scope:'row'},A(p.name,v?productPath(p):'contact')),
-    D('td',{},groupName(p)),D('td',{},v?.duration||'—'),D('td',{},v?.group||'—'),
-    D('td',{},v?money(v.price):'تماس بگیرید'));
+  const info=[groupName(p),'مدت: '+(v?.duration||'—'),v?.group||'گروه: —'].join(' · ');
+  return A([E('span','compare-logo service-art '+p.slug,logo(p)),
+   E('span','compare-copy',D('strong',{},p.name),D('span',{},info)),
+   E('strong','compare-value',v?money(v.price):'تماس بگیرید')],v?productPath(p):'contact','compare-product');
  });
  return E('section','section comparison',sect('مقایسهٔ محصولات'),db.settings.demoCatalog&&hint('قیمت‌های نمونه'),
-  D('div',{class:'table-scroll',tabindex:0,role:'region','aria-label':'مقایسهٔ محصولات'},
-   D('table',{},D('thead',{},D('tr',{},['محصول','دسته','مدت','گروه بسته','قیمت'].map(x=>D('th',{scope:'col'},x)))),D('tbody',{},rows))));
+  E('div','product-comparisons',rows));
 }
 function guideCard(a){
+ const icon=/سفارش/.test(a.title)?'parcel':/حساب/.test(a.title)?'privacy':/API/i.test(a.title)?'codeGuide':'selectPlan';
  const minutes=Math.max(1,Math.ceil(a.body.trim().split(/\s+/).length/200));
  const published=a.publishedAt?date(a.publishedAt):'—';
- return A([img(a.cover,a.slug,'guide-cover'),D('b',{},a.title),D('small',{},'حدود '+fmt(minutes)+' دقیقه · تاریخ انتشار '+published)],articlePath(a),'read-card');
+ return A([E('span','rim'),E('span','guide-symbol',I(icon)),D('b',{},a.title),D('small',{},'حدود '+fmt(minutes)+' دقیقه · تاریخ انتشار '+published)],articlePath(a),'read-card');
 }
 function trustPanel(){
     const telegram='https://t.me/vaslkar';
     const rows=[
         ['security','اشتراک‌های قانونی','فعال‌سازی روی حساب شخصی شما'],
-        ['lock','پرداخت امن','پرداخت از درگاه امن بانکی'],
+        ['bankCard','پرداخت امن','پرداخت از درگاه امن بانکی'],
         ['refreshPlan','ضمانت تا روز آخر','اگر اشتراک قطع شود، دوباره فعال یا جایگزین می‌شود'],
         ['paperPlane','پشتیبانی تلگرام',D('a',{href:telegram},'پاسخ‌گویی در ',D('bdi',{dir:'ltr'},'@vaslkar'))]
     ];
@@ -575,7 +589,7 @@ function enhanceView(){
         return;
     }
     if(routeName!=='home'&&!window.THREE){
-        threeLoading??=import(assetPath('/assets/three.module.js?v=1.6.1-front2')).then(({default:engine})=>{window.THREE=engine});
+        threeLoading??=import(assetPath('/assets/three.module.js?v=1.7.0-white')).then(({default:engine})=>{window.THREE=engine});
         threeLoading.then(()=>{if(view===activeView&&window.THREE)enhanceView()})
           .catch(()=>{threeLoading=null;console.warn('نمای ثابت فروشگاه فعال است.')});
         return;
@@ -1317,8 +1331,8 @@ window.addEventListener('hashchange', () => { if (/^\/(product|blog)\/[^/]+\/?$/
 document.querySelector('.skip').addEventListener('click', e => { e.preventDefault(); MAIN.focus(); MAIN.scrollIntoView(); });
 window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 window.addEventListener('storage', e => { if(e.key===null||e.key==='nova:v1:theme'){
-    theme=readLocal('theme','dark')==='light'?'light':'dark';
-    document.documentElement.dataset.theme=theme;updateThemeIcons();
+    theme=readTheme();
+    applyTheme();updateThemeIcons();
 }
 if ((e.key===null||e.key==='nova:v1:cart')&&!cartVolatile) {
     cart = cleanCart(readLocal('cart', []));
