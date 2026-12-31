@@ -348,10 +348,6 @@ function mountHero(host,keys,change){
   if(idx>=0){pinned=keys[idx];clearTimeout(timer);choose(idx)}
  }
  for(const event of ['pointerover','pointerdown','focusin'])listen(hero.parentElement,event,follow)
- // Touching the artwork selects it. Text and price remain direct links.
- listen(hero.parentElement,'click',e=>{
-  if(e.pointerType==='touch'&&e.target.closest('.product-tile .cardimage'))e.preventDefault()
- },{passive:false})
  listen(document,'visibilitychange',sync)
  listen(reduced,'change',sync)
  const observer=new IntersectionObserver(entries=>{visible=entries.at(-1).isIntersecting;sync()})
