@@ -90,7 +90,7 @@ function currentPath() { let h = location.hash.slice(1).replace(/^\//, ''); if (
     return h; let m = location.pathname.slice(storefrontBase.length).match(/^\/(product|blog)\/([^/]+)\/?$/); return m ? (m[1] === 'blog' ? 'article' : 'product') + '/' + m[2] : 'home'; }
 function requireUser() { if (db.user)
     return true; backTo = currentPath(); go('login'); return false; }
-function brand() { return D('a', { class: 'brand', href: '#/home', 'aria-label': db.settings.brand + '، صفحه اصلی' }, D('img', { src: 'assets/art/mark.svg?v=1.4.1-orbit-fix', alt: '', width: 38, height: 38 }), D('span', {}, D('strong', {}, db.settings.brand || 'SPNAS'), D('small', { class: 'english' }, 'DIGITAL STORE'))); }
+function brand() { return D('a', { class: 'brand', href: '#/home', 'aria-label': db.settings.brand + '، صفحه اصلی' }, D('img', { src: 'assets/art/mark.svg?v=1.5.0-mix', alt: '', width: 38, height: 38 }), D('span', {}, D('strong', {}, db.settings.brand || 'SPNAS'), D('small', { class: 'english' }, 'DIGITAL STORE'))); }
 function toggleTheme() { theme = theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = theme; if(!saveLocal('theme', theme))return toast('پوسته فقط تا بازخوانی صفحه تغییر کرد.'); toast(theme === 'light' ? 'حالت روشن فعال شد' : 'حالت تیره فعال شد'); }
 
 /* Persistent store header, navigation and footer */
@@ -193,7 +193,8 @@ finally {
 const input = (name, attrs = {}) => D('input', { name, ...attrs }), field = (title, control, help) => D('label', { class: 'field' }, D('span', {}, title), control, help && E('small', 'field-help', help)), submit = (s, test) => D('button', { type: 'submit', class: 'button primary', 'data-testid': test }, s);
 const textArea = (name, val = '', attrs = {}) => D('textarea', { name, ...attrs }, val);
 const select = (name, opts, value) => D('select', { name }, opts.map(([val, txt]) => D('option', { value: val, selected: String(val) === String(value) }, txt)));
-const visibleVariants = p => (p.variants || []).filter(v => v.active !== false && v.active !== 0), catName = p => db.categories.find(c => String(c.id) === String(p.categoryId))?.name || 'محصول دیجیتال';
+const visibleVariants = p => (p.variants || []).filter(v => v.active !== false && v.active !== 0), catName = p => categoryTitle(db.categories.find(c => String(c.id) === String(p.categoryId)));
+function categoryTitle(c){return c?.slug==='vpn'?'محصول':c?.slug==='games'?'گیم':c?.name||'محصول دیجیتال'}
 const productPath = p => 'product/' + enc(p.slug), articlePath = a => 'article/' + enc(a.slug), findProduct = s => db.products.find(p => p.slug === s);
 
 /* Catalog cards and locally hosted original cover art */
@@ -215,7 +216,7 @@ Object.assign(brands,{
  'apple-music':['apple-music','موسیقی و آلبوم',['موسیقی','اپل']],
  'youtube-premium':['youtube-premium','ویدیو و موسیقی',['ویدیو','یوتیوب']],
  spotify:['spotify','موسیقی و پادکست',['موسیقی','اسپاتیفای']],
- roblox:['roblox','اعتبار بازی',['بازی','روبلاکس']],
+ roblox:['roblox','اعتبار گیم',['بازی','روبلاکس']],
  surfshark:['surfshark','وی‌پی‌ان دوماهه',['وی‌پی‌ان','سرف‌شارک']],
  windscribe:['windscribe','وی‌پی‌ان یک‌ساله',['وی‌پی‌ان','ویندسکرایب']]
 });
@@ -398,9 +399,9 @@ Object.assign(paths,{
 });
 const realGroups=[
  ['ai','هوش مصنوعی','spark',mainSlugs.slice(0,4)],
- ['media','موسیقی و ویدیو','play',['apple-music','youtube-premium','spotify']],
- ['vpn','VPN','security',['surfshark','windscribe']],
- ['games','بازی','grid',['roblox']]
+ ['media','موسیقی','play',['apple-music','youtube-premium','spotify']],
+ ['games','گیم','grid',['roblox']],
+ ['vpn','محصول','security',['surfshark','windscribe']]
 ];
 function groupName(p){return realGroups.find(g=>g[3].includes(p.slug))?.[1]||catName(p)}
 function comparison(items){
@@ -442,6 +443,12 @@ function storefront(picks,ai){
     const shortcuts=E('div','shortcuts',realGroups.filter(g=>catalog.some(p=>g[3].includes(p.slug))).map(([id,title,icon])=>
         A(title,'catalog?category='+(id==='ai'&&ai?ai.id:'set-'+id),'shortcut',icon)));
     return [shelf,E('section','section',sect('دسته‌بندی‌ها',null,A('همه محصولات ←','catalog','textlink')),shortcuts),
+        E('div','promos mix-promos',realGroups.slice(0,2).filter(g=>catalog.some(p=>g[3].includes(p.slug))).map(([key,title,icon,slugs],i)=>{
+            const products=slugs.filter(slug=>catalog.some(p=>p.slug===slug));
+            return A([D('div',{},D('h3',{},i?'موسیقی و پخش آنلاین':'ابزارهای هوش مصنوعی'),
+                D('small',{},'دیدن بسته‌ها ←')),E('span','banner-icons',products.slice(0,2).map(slug=>logo({slug})))],
+                'catalog?category='+(key==='ai'&&ai?ai.id:'set-'+key),'promo '+(i?'gift':'developer'));
+        })),
         comparison(groups[0]?.[1]||[]), buyingSteps(),serviceGuide(),
         collection('best').length>0 && showcase(collection('best'),'پرفروش‌ها',A('مشاهده همه ←','best','textlink')),
         db.articles.length>0 && E('section','section',sect('راهنمای خرید',null,A('مجله SPNAS ←','blog','textlink')),
@@ -452,7 +459,7 @@ function storefront(picks,ai){
 /* Route integration. The gallery is descriptive, not a second catalog. */
 function collectionTour(){
  return E('div','stack',head('SPNAS','گشت در فروشگاه'),A('همهٔ محصولات','catalog','button primary'),
-  db.categories.map(c=>A(c.name,'catalog?category='+enc(c.id),'itemlink')))
+  db.categories.map(c=>A(categoryTitle(c),'catalog?category='+enc(c.id),'itemlink')))
 }
 function particleStory(){
  return E('div','sp-story',E('section','sp-stage sp-shell',
@@ -486,7 +493,13 @@ function lightPage(r,pg){
   const cloud=E('div','sp-cloud')
   art.replaceWith(cloud)
   hero.classList.add('has-particles')
-  SPFX.mount(cloud,mainSlugs)
+  const wings=hero.querySelectorAll('.mix-wing')
+  SPFX.mount(cloud,mainSlugs,{change:i=>{
+   wings.forEach((wing,n)=>{
+    const slug=mainSlugs[(i+n+1)%mainSlugs.length]
+    wing.replaceChildren(logo({slug}))
+   })
+  }})
  }else if(r.p==='catalog'){
   const intro=pg.querySelector('.ai-intro')
   if(intro){decorate(intro,brandKeys);return}
@@ -555,12 +568,12 @@ function enhanceView(){
     if(!['home','tour','catalog','product','sale','best','blog','faq','contact','terms','article'].includes(routeName))return;
     const view=activeView;
     if(!window.flowReady){
-        flowLoading??=loadScript('assets/particles.js?v=1.4.1-orbit-fix')
+        flowLoading??=loadScript('assets/particles.js?v=1.5.0-mix')
           .catch(()=>{flowLoading=null;console.warn('نمای ثابت فروشگاه فعال است.')});
         return;
     }
     if(routeName!=='home'&&!window.THREE){
-        threeLoading??=loadScript('assets/three.min.js?v=1.4.1-orbit-fix');
+        threeLoading??=loadScript('assets/three.min.js?v=1.5.0-mix');
         threeLoading.then(()=>{if(view===activeView&&window.THREE)enhanceView()})
           .catch(()=>{threeLoading=null;console.warn('نمای ثابت فروشگاه فعال است.')});
         return;
@@ -590,18 +603,20 @@ function home() {
     }},q,D('button',{type:'submit',class:'button primary','aria-label':'جستجو'},I('search')));
     const suggestions=E('div','suggestions');
     bindSearch(q,suggestions,true);
-    const rails=E('div','orbit-scene',E('span','ring inner'),E('span','ring outer'),
-        E('span','ring halo'),E('div','hero-art',logo({slug:'chatgpt'})));
+    const rails=E('div','orbit-scene',
+        E('span','mix-wing left-wing',logo({slug:mainSlugs[1]})),
+        E('span','mix-wing right-wing',logo({slug:mainSlugs[2]})),
+        E('div','hero-art',logo({slug:mainSlugs[0]})));
     rails.setAttribute('aria-hidden','true');
     return E('div','landing',E('section','hero orbit',
         E('div','orbit-copy',
             E('div','orbit-kicker',I('spark'),'فروشگاه دیجیتال SPNAS'),
             D('h1',{},'خرید اشتراک و ',E('span','orbit-accent','اعتبار دیجیتال')),
-            search,suggestions,
+            search,
             E('div','quicklinks orbit-links',
               ai&&A('هوش مصنوعی','catalog?category='+enc(ai.id)),
-              A('رسانه','catalog?category=set-media'),
-              A('تخفیف‌ها','sale'),A('گشت در فروشگاه','tour'))),rails),
+              A('موسیقی','catalog?category=set-media'),
+              A('تخفیف‌ها','sale'),A('گشت در فروشگاه','tour'))),rails),suggestions,
         storefront(picks,ai));
 }
 const searchIndex=new WeakMap();
@@ -612,6 +627,17 @@ function matchesProduct(p, query) {
     return terms.every(term=>content.includes(term));
 }
 function norm(s) { return String(s || '').trim().normalize('NFKC').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/چت[‌ ]?جی[‌ ]?پی[‌ ]?تی/g,'chatgpt').replace(/جمینای|جمنای/g,'gemini').replace(/کلود/g,'claude').replace(/پرپلکسیتی/g,'perplexity').replace(/ي/g, 'ی').replace(/ك/g, 'ک').toLowerCase(); }
+// Only rank the existing products when the indexed search has no match.
+function nearby(items,terms){
+ const pairs=s=>new Set([...s].slice(1).map((c,i)=>s[i]+c));
+ const query=pairs(terms.join('').slice(0,64));
+ function score(p){
+  const tokens=pairs(norm([p.name,p.slug,...(brandOf(p)?.[2]||[])].join('')).replace(/\s/g,''));
+  return [...query].filter(x=>tokens.has(x)).length/(tokens.size+query.size||1);
+ }
+ const ranked=items.map(p=>[p,score(p)]).sort((a,b)=>b[1]-a[1]);
+ return ranked.filter(([,s])=>s>0&&s>=ranked[0][1]*.5).slice(0,2).map(([p])=>p);
+}
 function bindSearch(q,results,hero){
  const items=displayProducts();
  let active=-1;
@@ -624,13 +650,15 @@ function bindSearch(q,results,hero){
   if(hero&&q.value.trim().length<2)return;
   const terms=norm(q.value).split(/\s+/);
   const found=items.filter(p=>matchesProduct(p,terms)).slice(0,7);
-  const links=found.map(p=>{
+  const links=(found.length?found:nearby(items,terms)).map(p=>{
    const plan=startingPlan(p);
    return A([D('span',{},D('b',{},p.name),D('small',{},groupName(p))),plan?money(plan.price):'تماس بگیرید'],plan?productPath(p):'contact','suggestion');
   });
-  if(!found.length||!hero)links.push(A(found.length?'همه نتایج':'نتیجه‌ای پیدا نشد · همه محصولات',found.length?'catalog?q='+enc(q.value):'catalog','suggestion'));
+  if(!found.length||!hero)links.push(A(found.length?'همه نتایج':'همه محصولات',found.length?'catalog?q='+enc(q.value):'catalog','suggestion'));
   links.forEach((a,i)=>a.id=results.id+'-'+i);
-  results.replaceChildren(...links);results.hidden=false;q.setAttribute('aria-expanded','true');
+  results.replaceChildren(...links);
+  if(!found.length)results.prepend(D('div',{class:'near-label',role:'status'},links.length>1?'پیدا نشد · پیشنهادهای نزدیک':'پیدا نشد · جستجوی دیگری امتحان کنید'));
+  results.scrollTop=0;results.hidden=false;q.setAttribute('aria-expanded','true');
  }
  q.oninput=update;
  q.onkeydown=e=>{
@@ -638,13 +666,13 @@ function bindSearch(q,results,hero){
   if(e.key==='Escape'&&hero){e.preventDefault();hide();return}
   if(['ArrowDown','ArrowUp'].includes(e.key)){
    e.preventDefault();if(results.hidden)update();if(results.hidden)return;
-   const rows=results.children,n=rows.length;
+   const rows=results.querySelectorAll('a'),n=rows.length;
    active=e.key==='ArrowDown'?(active+1)%n:active<=0?n-1:active-1;
    [...rows].forEach((a,i)=>a.classList.toggle('current',i===active));
    q.setAttribute('aria-activedescendant',rows[active].id);
    rows[active].scrollIntoView({block:'nearest'});
   }else if(e.key==='Enter'&&active>=0){
-   e.preventDefault();results.children[active].click();
+   e.preventDefault();results.querySelectorAll('a')[active].click();
   }else if(!hero&&e.key==='Enter'){e.preventDefault();dlg.close();go('catalog?q='+enc(q.value))}
  };
  if(hero){
@@ -652,6 +680,10 @@ function bindSearch(q,results,hero){
   q.form.addEventListener('focusout',e=>{if(!results.contains(e.relatedTarget)&&!q.form.contains(e.relatedTarget))hide()});
   results.onfocusout=e=>{if(!results.contains(e.relatedTarget)&&e.relatedTarget!==q)hide()};
   results.onmousedown=e=>e.preventDefault();
+  results.onkeydown=e=>{if(e.key==='Escape'){q.focus();hide()}};
+  q.form.addEventListener('keydown',e=>{if(e.key==='Tab'&&!e.shiftKey&&!results.hidden&&e.target===q){
+   e.preventDefault();results.querySelector('a')?.focus();
+  }});
  }
  update();
 }
@@ -706,7 +738,7 @@ function catalog(pr) {
             E('section','section',sect('مقایسه بسته‌ها',null,count),E('div','compare-tools',q,budget,sort),
                 db.settings.demoCatalog && hint('قیمت‌ها نمونه هستند.'),list));
     }
-     let q = input('q', { type: 'search', value: pr.get('q') || '', placeholder: 'نام محصول یا توضیحات…', 'data-testid': 'catalog-search' }), cat = select('category', [['', 'همه دسته‌ها'], ...realGroups.slice(1).map(g=>['set-'+g[0],g[1]]), ...db.categories.filter(c=>!['vpn','games'].includes(c.slug)||String(c.id)===pr.get('category')).map(c => [c.id, c.name])], pr.get('category') || ''), sort = select('sort', [['featured', 'پیشنهاد فروشگاه'], ['popular','پرفروش‌ترین'], ['low', 'ارزان‌ترین'], ['high', 'گران‌ترین'], ['name', 'نام محصول']], pr.get('sort') || 'featured'), out = E('div', 'cards'), count = E('span', 'badge'), sPrice = p => { return startingPlan(p)?.price ?? Infinity; }; const cards=new WeakMap();
+     let q = input('q', { type: 'search', value: pr.get('q') || '', placeholder: 'نام محصول یا توضیحات…', 'data-testid': 'catalog-search' }), cat = select('category', [['', 'همه دسته‌ها'], ...realGroups.slice(1).map(g=>['set-'+g[0],g[1]]), ...db.categories.filter(c=>!['vpn','games'].includes(c.slug)||String(c.id)===pr.get('category')).map(c => [c.id, categoryTitle(c)])], pr.get('category') || ''), sort = select('sort', [['featured', 'پیشنهاد فروشگاه'], ['popular','پرفروش‌ترین'], ['low', 'ارزان‌ترین'], ['high', 'گران‌ترین'], ['name', 'نام محصول']], pr.get('sort') || 'featured'), out = E('div', 'cards'), count = E('span', 'badge'), sPrice = p => { return startingPlan(p)?.price ?? Infinity; }; const cards=new WeakMap();
  function cachedCard(product){
   if(!cards.has(product))cards.set(product,productCard(product));
   return cards.get(product);
