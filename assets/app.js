@@ -386,6 +386,12 @@ function showcase(products, title, action) {
     strip.addEventListener('lostpointercapture',finish);
     strip.addEventListener('pointercancel',finish);
     strip.addEventListener('pointerleave',()=>{if(!drag?.moved)drag=null});
+    if(!title){
+        strip.tabIndex=0;
+        strip.setAttribute('role','region');
+        strip.setAttribute('aria-label','محصولات');
+        return E('section','offer-band',strip);
+    }
     const prev = btn('›', () => slide(1), 'slide', null, {'aria-label':'محصول قبلی'});
     const next = btn('‹', () => slide(-1), 'slide', null, {'aria-label':'محصول بعدی'});
     function update() {
@@ -398,6 +404,8 @@ function showcase(products, title, action) {
     return E('section','offer-band',sect(title, null, E('div','wraprow',action,prev,next)),strip);
 }
 Object.assign(paths,{
+    refreshPlan:'M3 11a9 9 0 0 1 16-5l2 3m0-6v6h-6M21 13a9 9 0 0 1-16 5l-2-3m0 6v-6h6',
+    paperPlane:'M2 10L22 2l-6 20-5-8-9-4zm9 4L22 2',
     play:'M5 3l15 9-15 9z',
     learning:'M2 4q5-2 10 1 5-3 10-1v15q-5-2-10 1-5-3-10-1zM12 5v15',
     security:'M12 2L3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6',
@@ -429,40 +437,28 @@ function guideCard(a){
  const published=a.publishedAt?date(a.publishedAt):'—';
  return A([img(a.cover,a.slug,'guide-cover'),D('b',{},a.title),D('small',{},'حدود '+fmt(minutes)+' دقیقه · تاریخ انتشار '+published)],articlePath(a),'read-card');
 }
-function storefront(picks,ai){
+function trustPanel(){
+    const telegram='https://t.me/vaslkar';
+    const rows=[
+        ['security','اشتراک‌های قانونی','فعال‌سازی روی حساب شخصی شما'],
+        ['lock','پرداخت امن','پرداخت از درگاه امن بانکی'],
+        ['refreshPlan','ضمانت تا روز آخر','اگر اشتراک قطع شود، دوباره فعال یا جایگزین می‌شود'],
+        ['paperPlane','پشتیبانی تلگرام',D('a',{href:telegram},'پاسخ‌گویی در ',D('bdi',{dir:'ltr'},'@vaslkar'))]
+    ];
+    return E('section','trust-panel',
+        E('div','trust-intro',D('h2',{},'اشتراک قانونی، خرید مطمئن'),
+            D('p',{},'همهٔ اشتراک‌های SPNAS قانونی‌اند و روی حساب خودتان فعال می‌شوند؛ از انتخاب بسته تا فعال‌سازی کنار شما هستیم.')),
+        D('ul',{},rows.map(([icon,title,detail])=>D('li',{},I(icon),D('div',{},D('strong',{},title),D('div',{},detail))))),
+        E('div','trust-links',A('دیدن همهٔ محصولات','catalog','button primary'),D('a',{class:'button',href:telegram},'پشتیبانی در تلگرام')));
+}
+function storefront(){
     const catalog=displayProducts();
-    const groups=[
-        ['همه',mainSlugs.map(slug=>catalog.find(p=>p.slug===slug)).filter(Boolean)],
-        [ai?.name||'منتخب',ai?catalog.filter(p=>p.categoryId===ai.id):picks],
-        ['رسانه',catalog.filter(p=>realGroups[1][3].includes(p.slug))],
-        ['تخفیف‌ها',collection('sale')]
-    ].filter(([,items])=>items.length);
-    const tabs=D('div',{class:'pick-tabs'+(groups.length===3?' three-picks':''),'aria-label':'فیلتر منتخب SPNAS'});
-    const shelf=E('div','shelf');
-
-    function pick(index){
-        const [name,items]=groups[index];
-        [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
-        const panel=showcase(items,'منتخب SPNAS',A('همه محصولات ←','catalog','textlink'));
-        panel.querySelector('.section-title').firstChild.after(tabs);
-        shelf.replaceChildren(panel);
-    }
-    groups.forEach(([name],i)=>tabs.append(btn(name,()=>{pick(i);tabs.children[i].focus({preventScroll:true})},'pick')));
-    if(groups.length) pick(0);
-    const shortcuts=E('div','shortcuts',realGroups.filter(g=>catalog.some(p=>g[3].includes(p.slug))).map(([id,title,icon])=>
-        A(title,'catalog?category='+(id==='ai'&&ai?ai.id:'set-'+id),'shortcut',icon)));
-    return [shelf,E('section','section',sect('دسته‌بندی‌ها',null,A('همه محصولات ←','catalog','textlink')),shortcuts),
-        E('div','promos mix-promos',realGroups.slice(0,2).filter(g=>catalog.some(p=>g[3].includes(p.slug))).map(([key,title,icon,slugs],i)=>{
-            const products=slugs.filter(slug=>catalog.some(p=>p.slug===slug));
-            return A([D('div',{},D('h3',{},i?'موسیقی و پخش آنلاین':'ابزارهای هوش مصنوعی'),
-                D('small',{},'دیدن بسته‌ها ←')),E('span','banner-icons',products.slice(0,2).map(slug=>logo({slug})))],
-                'catalog?category='+(key==='ai'&&ai?ai.id:'set-'+key),'promo '+(i?'gift':'developer'));
-        })),
-        comparison(groups[0]?.[1]||[]), buyingSteps(),serviceGuide(),
+    const items=mainSlugs.map(slug=>catalog.find(p=>p.slug===slug)).filter(Boolean);
+    return [E('div','shelf',showcase(items)),comparison(items), buyingSteps(),serviceGuide(),
         collection('best').length>0 && showcase(collection('best'),'پرفروش‌ها',A('مشاهده همه ←','best','textlink')),
         db.articles.length>0 && E('section','section',sect('راهنمای خرید',null,A('مجله SPNAS ←','blog','textlink')),
             E('div','guide-list',db.articles.slice(0,4).map(guideCard))),
-        E('section','section home-faq',sect('پرسش‌های متداول',null,A('راهنمای خرید','faq','textlink')),faqRows(FAQs.slice(0,3)))];
+        E('section','section home-faq',sect('پرسش‌های متداول',null,A('راهنمای خرید','faq','textlink')),faqRows(FAQs.slice(0,3))),trustPanel()];
 }
 
 /* Route integration. The gallery is descriptive, not a second catalog. */
@@ -579,7 +575,7 @@ function enhanceView(){
         return;
     }
     if(routeName!=='home'&&!window.THREE){
-        threeLoading??=import(assetPath('/assets/three.module.js?v=1.6.0-polish')).then(({default:engine})=>{window.THREE=engine});
+        threeLoading??=import(assetPath('/assets/three.module.js?v=1.6.1-front2')).then(({default:engine})=>{window.THREE=engine});
         threeLoading.then(()=>{if(view===activeView&&window.THREE)enhanceView()})
           .catch(()=>{threeLoading=null;console.warn('نمای ثابت فروشگاه فعال است.')});
         return;
@@ -596,8 +592,6 @@ function enhanceView(){
 window.addEventListener('spnas-flow-ready',enhanceView,{once:true});
 
 function home() {
-    let picks = db.products.filter(p => p.featured);
-    if (picks.length < 3) picks = db.products;
     const ai = db.categories.find(c => c.slug === 'ai');
     const q = input('q', {type:'search', placeholder:'جستجوی محصول یا سرویس', 'aria-label':'جستجو در فروشگاه'});
     const search = D('form',{class:'shop-search', role:'search', onsubmit:e=>{
@@ -619,11 +613,9 @@ function home() {
             E('div','orbit-kicker',I('spark'),'فروشگاه دیجیتال SPNAS'),
             D('h1',{},'خرید اشتراک و ',E('span','orbit-accent','اعتبار دیجیتال')),
             search,
-            E('div','quicklinks orbit-links',
-              ai&&A('هوش مصنوعی','catalog?category='+enc(ai.id)),
-              A('موسیقی','catalog?category=set-media'),
-              collection('sale').length?A('تخفیف‌ها','sale'):A('همه محصولات','catalog'),A('گشت در فروشگاه','tour'))),rails),suggestions,
-        storefront(picks,ai));
+            E('nav','quicklinks orbit-links',realGroups.map(([id,title,icon])=>
+                A(title,'catalog?category='+enc(id==='ai'&&ai?ai.id:'set-'+id),'group-pill '+id,icon)))),rails),suggestions,
+        storefront());
 }
 const searchIndex=new WeakMap();
 function matchesProduct(p, query) {
