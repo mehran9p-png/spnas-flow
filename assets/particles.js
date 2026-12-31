@@ -114,7 +114,7 @@ async function relief(key){
  const side=300,c=document.createElement('canvas');c.width=c.height=side
  const ctx=c.getContext('2d',{willReadFrequently:true})
  if(logos[key]){
-  const img=new Image(),src=assetPath('assets/brands/'+logos[key]+'.svg')
+  const img=new Image(),src=assetPath('/assets/brands/'+logos[key]+'.svg')
   img.src=src
   try{await img.decode();ctx.drawImage(img,8,8,284,284)}catch{return relief('spnas')}
  }else{
@@ -240,7 +240,7 @@ function surface(){
 let gpu,broken=false,dispose=()=>{}
 function stop(){dispose();dispose=()=>{}}
 // Sample the actual silhouette once. Only animate during a transition.
-let pinned=null
+let pinned=null, pinExpiry=0
 function mountHero(host,keys,change){
  const hero=host.closest('.hero'), field=document.createElement('div')
  field.className='sp-field'
@@ -254,7 +254,7 @@ function mountHero(host,keys,change){
  function load(key){
   if(models.has(key))return models.get(key)
   const image=new Image()
-  image.src=assetPath('assets/brands/'+logos[key]+'.svg')
+  image.src=assetPath('/assets/brands/'+logos[key]+'.svg')
   const promise=image.decode().then(()=>{
    const stamp=document.createElement('canvas')
    stamp.width=stamp.height=side
@@ -294,7 +294,10 @@ function mountHero(host,keys,change){
    start+=delay;due+=delay;pausedAt=0
   }
   if(next)frame=requestAnimationFrame(draw)
-  else if(!pinned&&current&&!reduced.matches)timer=setTimeout(()=>choose((selected+1)%keys.length),Math.max(0,due-performance.now()))
+  else if(current&&!reduced.matches)timer=setTimeout(()=>{
+   pinned=null;pinExpiry=0
+   choose((selected+1)%keys.length)
+  },Math.max(0,due-performance.now()))
  }
  function draw(now){
   frame=0
@@ -305,7 +308,9 @@ function mountHero(host,keys,change){
   ctx.clearRect(0,0,side,side)
   if(t>=1){
    current=next;next=null;ctx.globalAlpha=1;ctx.drawImage(current.stamp,0,0)
-   host.dataset.settled=keys[selected];sync();return
+   host.dataset.settled=keys[selected]
+   if(pinned===keys[selected])pinExpiry=due=performance.now()+8150
+   sync();return
   }
   const u=easing(t), spread=Math.sin(Math.PI*u), dot=side/density*1.08
   ctx.globalAlpha=Math.max(0,1-t*5);ctx.drawImage(current.stamp,0,0)
@@ -345,7 +350,11 @@ function mountHero(host,keys,change){
   const card=e.target.closest('.product-tile')
   if(!card||reduced.matches||(e.relatedTarget instanceof Node&&card.contains(e.relatedTarget)))return
   const idx=keys.indexOf(card.dataset.shape)
-  if(idx>=0){pinned=keys[idx];clearTimeout(timer);choose(idx)}
+  if(idx>=0){
+   pinned=keys[idx];pinExpiry=due=performance.now()+8150
+   if(idx===selected)sync()
+   else choose(idx)
+  }
  }
  for(const event of ['pointerover','pointerdown','focusin'])listen(hero.parentElement,event,follow)
  listen(document,'visibilitychange',sync)
@@ -353,6 +362,7 @@ function mountHero(host,keys,change){
  const observer=new IntersectionObserver(entries=>{visible=entries.at(-1).isIntersecting;sync()})
  observer.observe(hero)
  dispose=()=>{alive=false;cancel();observer.disconnect();ctrl.abort()}
+ if(performance.now()>=pinExpiry)pinned=null
  choose(Math.max(0,keys.indexOf(pinned)))
 }
 function mount(host,keys,{story=false,change=()=>{}}={}){

@@ -1,14 +1,14 @@
 /* SPNAS: framework-free, same-origin storefront. User-supplied values become text nodes, never HTML. */
 'use strict';
 // Normal and prefixed deployments use the directory containing the app bundle.
-const storefrontBase=(document.currentScript?.src||'').split('assets/app.js')[0].replace(/^https?:\/\/[^/]+/,'').replace(/\/+$/,'');
+const storefrontBase=(document.currentScript?.src||'').split('/assets/app.js')[0].replace(/^https?:\/\/[^/]+/,'').replace(/\/+$/,'');
 // Freeze relative asset URLs before replaceState changes the document base on deep links.
 if(document.currentScript?.src){
  for(const link of document.head.querySelectorAll('link[rel="icon"],link[rel="stylesheet"],link[rel="preload"]')){
   if(link.getAttribute('href')?.startsWith('../'))link.setAttribute('href',link.href);
  }
 }
-const assetPath=src=>(src.startsWith('assets/')?storefrontBase+'/'+src:src);
+const assetPath=src=>(src.startsWith('/assets/')?storefrontBase+src:src.startsWith('assets/')?storefrontBase+'/'+src:src);
 const $ = s => document.querySelector(s), fa = new Intl.NumberFormat('fa-IR'), fmt = n => fa.format(Number(n) || 0), date = x => { let d = new Date(x); return isNaN(d) ? '—' : new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short', timeZone:'Asia/Tehran' }).format(d)+' (تهران)'; }, enc = encodeURIComponent;
 const D = (tag, attrs = {}, ...children) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) {
     if (v === false || v == null)
@@ -90,7 +90,7 @@ function currentPath() { let h = location.hash.slice(1).replace(/^\//, ''); if (
     return h; let m = location.pathname.slice(storefrontBase.length).match(/^\/(product|blog)\/([^/]+)\/?$/); return m ? (m[1] === 'blog' ? 'article' : 'product') + '/' + m[2] : 'home'; }
 function requireUser() { if (db.user)
     return true; backTo = currentPath(); go('login'); return false; }
-function brand() { return D('a', { class: 'brand', href: '#/home', 'aria-label': db.settings.brand + '، صفحه اصلی' }, D('img', { src: 'assets/art/mark.svg?v=1.5.1-bugfix', alt: '', width: 38, height: 38 }), D('span', {}, D('strong', {}, db.settings.brand || 'SPNAS'), D('small', { class: 'english' }, 'DIGITAL STORE'))); }
+function brand() { return D('a', { class: 'brand', href: '#/home', 'aria-label': db.settings.brand + '، صفحه اصلی' }, D('img', { src: '/assets/art/mark.svg?v=1.6.0', alt: '', width: 38, height: 38 }), D('span', {}, D('strong', {}, db.settings.brand || 'SPNAS'), D('small', { class: 'english' }, 'DIGITAL STORE'))); }
 function updateThemeIcons(){
  for(const button of document.querySelectorAll('.theme-toggle,.mobile-theme')){
   button.querySelector('svg')?.replaceWith(I(theme==='light'?'moon':'sun'));
@@ -209,10 +209,10 @@ const productPath = p => 'product/' + enc(p.slug), articlePath = a => 'article/'
 /* Catalog cards and locally hosted original cover art */
 const coverIndex = k => ({ __proto__: null, 'chatgpt': 0, 'gemini': 3, 'claude': 1, 'perplexity': 2, 'console-credit': 4, 'office-tools': 5, 'choose-plan': 3, 'api-vs-subscription': 4, 'safe-digital-purchase': 0, 'order-tracking': 2 }[k] ?? digest(k) % 6);
 const digest = s => [...String(s)].reduce((a, c) => (a * 31 + c.codePointAt(0)) >>> 0, 0);
-function artPath(url, key) { if (typeof url === 'string' && url.startsWith('assets/') && !url.includes('..') && !/[?#\\]/.test(url))
+function artPath(url, key) { if (typeof url === 'string' && url.startsWith('/assets/') && !url.includes('..') && !/[?#\\]/.test(url))
     return url;
-    return 'assets/art/cover-' + coverIndex(key) + '.svg'; }
-function img(url, key, cl, alt = '') { let fallback = 'assets/art/cover-' + coverIndex(key) + '.svg', el = D('img', { src: artPath(url, key), alt, loading: 'lazy', decoding: 'async', class: cl || '', referrerpolicy: 'no-referrer' }); el.addEventListener('error', () => { if (!el.src.endsWith(fallback))
+    return '/assets/art/cover-' + coverIndex(key) + '.svg'; }
+function img(url, key, cl, alt = '') { let fallback = '/assets/art/cover-' + coverIndex(key) + '.svg', el = D('img', { src: artPath(url, key), alt, loading: 'lazy', decoding: 'async', class: cl || '', referrerpolicy: 'no-referrer' }); el.addEventListener('error', () => { if (!el.src.endsWith(fallback))
     el.src = assetPath(fallback); }, { once: true }); return el; }
 const brands = {
     chatgpt:['openai','نوشتن و برنامه‌نویسی',['نوشتن','برنامه‌نویسی','تحلیل داده']],
@@ -239,7 +239,7 @@ function displayProducts(){
  return products;
 }
 const brandOf = p => Object.hasOwn(brands,p.slug) ? brands[p.slug] : null;
-const logo = p => D('img',{src:'assets/brands/'+brandOf(p)[0]+'.svg',alt:'',class:'service-logo'});
+const logo = p => D('img',{src:'/assets/brands/'+brandOf(p)[0]+'.svg',alt:'',class:'service-logo'});
 function artwork(p) {
     if(p.image)return img(p.image,p.slug,'art');
     if(!brandOf(p)){
@@ -502,13 +502,8 @@ function lightPage(r,pg){
   const cloud=E('div','sp-cloud')
   art.replaceWith(cloud)
   hero.classList.add('has-particles')
-  const wings=hero.querySelectorAll('.mix-wing')
-  SPFX.mount(cloud,mainSlugs,{change:i=>{
-   wings.forEach((wing,n)=>{
-    const slug=mainSlugs[(i+n+1)%mainSlugs.length]
-    wing.replaceChildren(logo({slug}))
-   })
-  }})
+  // The two satellite marks stay fixed. Only the central sand changes.
+  SPFX.mount(cloud,mainSlugs)
  }else if(r.p==='catalog'){
   const intro=pg.querySelector('.ai-intro')
   if(intro){decorate(intro,brandKeys);return}
@@ -579,12 +574,12 @@ function enhanceView(){
     if(!['home','tour','catalog','product','sale','best','blog','faq','contact','terms','article'].includes(routeName))return;
     const view=activeView;
     if(!window.flowReady){
-        flowLoading??=loadScript('assets/particles.js?v=1.5.1-bugfix')
+        flowLoading??=loadScript('/assets/particles.js?v=1.6.0')
           .catch(()=>{flowLoading=null;console.warn('نمای ثابت فروشگاه فعال است.')});
         return;
     }
     if(routeName!=='home'&&!window.THREE){
-        threeLoading??=import(assetPath('assets/three.module.js?v=1.5.1-bugfix')).then(({default:engine})=>{window.THREE=engine});
+        threeLoading??=import(assetPath('/assets/three.module.js?v=1.6.0-polish')).then(({default:engine})=>{window.THREE=engine});
         threeLoading.then(()=>{if(view===activeView&&window.THREE)enhanceView()})
           .catch(()=>{threeLoading=null;console.warn('نمای ثابت فروشگاه فعال است.')});
         return;
@@ -1191,7 +1186,7 @@ async function adminEditor(k, obj) {
         numFields.push('categoryId');
         area('description', 'توضیحات', 6000);
         txt('icon', 'نشانه (اختیاری)', { maxlength: 30 });
-        txt('image', 'مسیر تصویر (اختیاری، پیشنهاد: assets/art/...)', { dir: 'ltr', maxlength: 500 });
+        txt('image', 'مسیر تصویر (اختیاری، پیشنهاد: /assets/art/...)', { dir: 'ltr', maxlength: 500 });
         toggle('featured', 'نمایش در ویترین منتخب', false);
     }
     if (k === 'variants') {
