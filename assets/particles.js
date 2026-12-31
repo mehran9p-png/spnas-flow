@@ -328,11 +328,11 @@ function mountHero(host,keys,change){
   if(i===selected)return
   const ticket=++serial,key=keys[i]
   selected=i;cancel();next=null;delete host.dataset.settled
-  host.dataset.form=key;hero.style.setProperty('--tone',inks[key]);change(i,key)
+  host.dataset.form=key;hero.style.setProperty('--tone',inks[key])
   try{
    const model=await load(key)
    if(!alive||ticket!==serial)return
-   next=model;start=performance.now();due=start+4500
+   change(i,key);next=model;start=performance.now();due=start+4500
    pausedAt=running()?0:start
    sync()
    if(!reduced.matches)load(keys[(i+1)%keys.length]).catch(()=>{})

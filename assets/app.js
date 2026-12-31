@@ -37,7 +37,7 @@ const info = t => E('div', 'info', t), loading = () => D('div', { class: 'loadin
 const crumbs = (...xs) => D('nav', { class: 'crumb', 'aria-label': 'مسیر صفحه' }, A('خانه', 'home'), xs.map((x, i) => [' / ', Array.isArray(x) ? A(x[0], x[1]) : D('span', { 'aria-current': i === xs.length - 1 ? 'page' : null }, x)]));
 const statuses = { pending_payment: 'در انتظار پرداخت', paid: 'پرداخت شده', processing: 'در حال آماده‌سازی', fulfilled: 'تحویل شده', cancelled: 'لغو شده', open: 'باز', answered: 'پاسخ داده شده', closed: 'بسته', pending: 'در انتظار بررسی', approved: 'تأییدشده', rejected: 'ردشده' };
 const status = x => E('span', 'status ' + (['paid', 'fulfilled', 'approved'].includes(x) ? 'good' : x === 'cancelled' ? 'bad' : 'wait'), statuses[x] || x || '—');
-let db = { settings: { brand: 'SPNAS' }, categories: [], products: [], articles: [], user: null, csrfToken: '' }, cart = [], epoch = 0, timer, theme = 'light', backTo = 'account', checkoutBusy = false;
+let db = { settings: { brand: 'SPNAS' }, categories: [], products: [], articles: [], user: null, csrfToken: '' }, cart = [], epoch = 0, timer, theme = 'dark', backTo = 'account', checkoutBusy = false;
 const MAIN = $('#main'), dlg = $('#dialog');
 dlg.className = 'dialog';
 let cartVolatile=false,storageWarning=false;
@@ -53,11 +53,11 @@ catch {
     return true;
 }
 catch { return false; } };
-function readTheme(){return readLocal('theme','light')==='dark'?'dark':'light'}
+function readTheme(){return readLocal('theme','dark')==='light'?'light':'dark'}
 function applyTheme(){
  document.documentElement.dataset.theme=theme;
  $('meta[name=color-scheme]').content=theme;
- $('meta[name=theme-color]').content=theme==='light'?'#fbfaff':'#14131c';
+ $('meta[name=theme-color]').content=theme==='light'?'#fbfaff':'#0e0d18';
 }
 theme=readTheme();
 applyTheme();
@@ -396,7 +396,16 @@ function showcase(products, title, action) {
         strip.tabIndex=0;
         strip.setAttribute('role','region');
         strip.setAttribute('aria-label','محصولات');
-        return E('section','offer-band',strip);
+        const indicator=E('div','rail-position',E('i',''));
+        indicator.setAttribute('aria-hidden','true');
+        function position(){
+            const range=strip.scrollWidth-strip.clientWidth;
+            indicator.hidden=range<=0;
+            indicator.firstChild.style.transform='translateX('+(-300*Math.min(1,Math.abs(strip.scrollLeft)/(range||1)))+'%)';
+        }
+        strip.addEventListener('scroll',position,{passive:true});
+        new ResizeObserver(position).observe(strip);
+        return E('section','offer-band',strip,indicator);
     }
     const prev = btn('›', () => slide(1), 'slide', null, {'aria-label':'محصول قبلی'});
     const next = btn('‹', () => slide(-1), 'slide', null, {'aria-label':'محصول بعدی'});
@@ -512,8 +521,25 @@ function lightPage(r,pg){
   const cloud=E('div','sp-cloud')
   art.replaceWith(cloud)
   hero.classList.add('has-particles')
-  // The two satellite marks stay fixed. Only the central sand changes.
-  SPFX.mount(cloud,mainSlugs)
+  const wings=hero.querySelectorAll('.mix-wing')
+  SPFX.mount(cloud,mainSlugs,{change(index){
+   wings.forEach((wing,n)=>{
+    const slug=mainSlugs[(index+n+1)%mainSlugs.length]
+    const mark=logo({slug})
+    if(wing.lastElementChild?.src===mark.src)return
+    const old=wing.lastElementChild
+    wing.replaceChildren(mark)
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    const drift=n?15:-15
+    const faded={opacity:0,transform:'translateX('+drift+'px) scale(.6)',filter:'blur(4px)'}
+    const clear={opacity:1,transform:'none',filter:'blur(0px)'}
+    if(old){
+     wing.prepend(old)
+     old.animate([clear,faded],{duration:400,easing:'ease-in',fill:'forwards'}).onfinish=()=>old.remove()
+    }
+    mark.animate([faded,clear],{delay:340,duration:560,easing:'ease-out',fill:'backwards'})
+   })
+  }})
  }else if(r.p==='catalog'){
   const intro=pg.querySelector('.ai-intro')
   if(intro){decorate(intro,brandKeys);return}
@@ -584,12 +610,12 @@ function enhanceView(){
     if(!['home','tour','catalog','product','sale','best','blog','faq','contact','terms','article'].includes(routeName))return;
     const view=activeView;
     if(!window.flowReady){
-        flowLoading??=loadScript('/assets/particles.js?v=1.6.0')
+        flowLoading??=loadScript('/assets/particles.js?v=darkbox1')
           .catch(()=>{flowLoading=null;console.warn('نمای ثابت فروشگاه فعال است.')});
         return;
     }
     if(routeName!=='home'&&!window.THREE){
-        threeLoading??=import(assetPath('/assets/three.module.js?v=1.7.0-white')).then(({default:engine})=>{window.THREE=engine});
+        threeLoading??=import(assetPath('/assets/three.module.js?v=1.8.0-darkbox')).then(({default:engine})=>{window.THREE=engine});
         threeLoading.then(()=>{if(view===activeView&&window.THREE)enhanceView()})
           .catch(()=>{threeLoading=null;console.warn('نمای ثابت فروشگاه فعال است.')});
         return;
